@@ -1,3 +1,5 @@
 # Changelog
 ## Unreleased — 2026-12-08
 Studio iniziale, audit mirato dell'ecosistema, proposta architettura, compatibilità, privacy, test e design. Nessun codice Android, build, firma o APK. Mockup da approvare.
+
+- Ambito hardware ristretto alla Hizpo QS8 8/128 e Galaxy S25 FE su richiesta utente; rimosso il precedente target secondario dai requisiti e test. Nessun cambio runtime.
