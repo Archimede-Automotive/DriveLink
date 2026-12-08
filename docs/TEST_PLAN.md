@@ -6,3 +6,5 @@
 5. Budget proposti non misurati: cold start <=2s QS8, no ANR, idle CPU target <1%, RAM PSS target <=100MiB, cache artwork <=4MiB; rilevare su hardware. Screenshot reale vs approvato, nessuna duplicazione azioni. Check doppio diff, test, HEAD/CI SHA e asset firma. Distinguere automatico/emulatore/fisico.
 
 0.1.1: test mapping label/class e redazione nomi; verificare apertura Bluetooth, quattro tab e Back, permesso negato/concesso, elenco vuoto/reale, assenza finti dati, impostazioni tema persistenti, report copiato, font scale, portrait 360/393dp e QS8, landscape, confronto con mockup B. Nessuna dichiarazione visuale prima di screenshot runtime.
+
+0.2.0: test unit positivi/unknown e redazione; Samsung auricolare già associato, collegamento/scollegamento via Android, refresh e resume, Bluetooth off/on, revoca CONNECT, timeout e pause durante probe. Nessuna deduzione di stato negativo. QS8: report completo e prove ruoli OEM distinte. Confermare nessuna regressione visuale 0.1.2 e firma.

@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
             } else {
                 devices.forEach { d ->
                     GtTile(icon=when(d.icon){DeviceIcon.PHONE->R.drawable.gt_device;DeviceIcon.AUDIO->R.drawable.gt_audio;DeviceIcon.OTHER->R.drawable.gt_bluetooth},
-                        title=d.label,subtitle="Associato · connessione non verificata")
+                        title=d.label,subtitle=d.connectionLabel,connected=d.confirmedConnected)
                 }
             }
             if(r?.adapter!=AdapterState.DISABLED) GtAction("Gestisci in Bluetooth Android",R.drawable.gt_settings,onClick=openBluetooth)
@@ -143,6 +143,8 @@ import androidx.compose.ui.unit.sp
     }
     GtPanel {
         GtHeading(R.drawable.gt_activity,"Profili smartphone","Capacità OEM non verificate")
+        GtRule();GtLine(R.drawable.gt_music,"A2DP uscita locale",r?.audioOutputObserved?.takeIf{it>0}?.let{"$it rilevati"} ?: "Non verificabile")
+        GtRule();GtLine(R.drawable.gt_audio,"Headset locale",r?.headsetObserved?.takeIf{it>0}?.let{"$it rilevati"} ?: "Non verificabile")
         listOf("A2DP Sink · Audio","AVRCP Controller · Comandi","HFP Client · Chiamate","PBAP Client · Rubrica").forEach { GtRule();GtLine(R.drawable.gt_bluetooth,it,"Da verificare") }
     }
     GtPanel {

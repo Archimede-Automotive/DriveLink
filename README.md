@@ -14,3 +14,6 @@ Interfaccia nativa approvata, quattro sezioni, diagnostica e temi. Elenco associ
 
 ## 0.1.2 — GT Premium B refinement
 Correzioni visive sulla base dei quattro screenshot reali. Funzioni, privacy e firma invariate. Verificare CI, release e screenshot prima di dichiarare completato il collaudo.
+
+## 0.2.0 — Smart Bluetooth Connection
+Candidato: connessioni osservabili nei profili Android locali e aggiornamento foreground, design 0.1.2 approvato. Profili smartphone riceventi e QS8 non ancora verificati. Nessun nuovo permesso; pairing gestito da Android. Verificare CI e asset.

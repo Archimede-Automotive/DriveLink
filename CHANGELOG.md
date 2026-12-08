@@ -1,7 +1,11 @@
 # Changelog
+## 0.2.0 — Smart Bluetooth Connection (candidate)
+- Design 0.1.2 congelato su approvazione utente; osservazione positiva profili locali A2DP uscita / headset, aggiornamenti foreground.
+- Nessuna inferenza su profili OEM o connessioni non osservate; pairing via Android, nessun reconnect automatico.
+- Build, firma e hardware da verificare.
 ## 0.1.2 — GT Premium B refinement (candidate)
 - Rifiniture visive comuni, dock continuo, logo, icone, bordi e densità. Nessuna nuova capacità Bluetooth.
-- Build/firma e collaudo visivo da verificare.
+- Build/firma/release v0.1.2 verificati (48144251120); grafica Samsung approvata dall’utente.
 ## 0.1.1 — GT Premium B (candidate)
 - Four native Compose sections, custom vector icons and GT gradients, compact diagnostics, theme selector.
 - Real local paired list under existing permission; no connection inference, no media/phone access claims.

@@ -1,6 +1,17 @@
 package com.archimede.drivelink
 
-internal data class PairedDevice(val label: String, val icon: DeviceIcon)
+internal data class PairedDevice(
+    val label: String, val icon: DeviceIcon,
+    val audioOutput: Boolean = false, val localHeadset: Boolean = false
+) {
+    val confirmedConnected: Boolean get() = audioOutput || localHeadset
+    val connectionLabel: String get() = when {
+        audioOutput && localHeadset -> "Connesso · A2DP / headset locali"
+        audioOutput -> "Connesso · A2DP uscita"
+        localHeadset -> "Connesso · headset locale"
+        else -> "Associato · connessione non verificata"
+    }
+}
 internal enum class DeviceIcon { PHONE, AUDIO, OTHER }
 internal fun deviceLabel(name: String?): String =
     name.orEmpty().filterNot { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }.trim().take(100)

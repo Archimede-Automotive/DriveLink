@@ -1,6 +1,14 @@
 package com.archimede.drivelink
 
 import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothA2dp
+import android.bluetooth.BluetoothHeadset
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -61,18 +69,42 @@ private fun DriveLinkApp() {
     var loading by remember { mutableStateOf(true) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { revision++ }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var resumed by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if(event == Lifecycle.Event.ON_RESUME) revision++
+            if(event == Lifecycle.Event.ON_RESUME) { resumed = true; revision++ }
+            if(event == Lifecycle.Event.ON_PAUSE) { resumed = false; report = null; copied = false }
             if(event == Lifecycle.Event.ON_STOP) { report = null; copied = false }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(revision) {
+    val allowed = hasConnectPermission(context)
+    DisposableEffect(resumed,allowed) {
+        // Bluetooth can run in a privileged process outside the system UID.
+        // Intents are only refresh hints: never read identity/state extras or issue commands.
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) { if(resumed) revision++ }
+        }
+        val filter = IntentFilter().apply {
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
+            addAction(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED)
+        }
+        val registered = resumed && allowed && runCatching {
+            ContextCompat.registerReceiver(app,receiver,filter,ContextCompat.RECEIVER_EXPORTED); true
+        }.getOrDefault(false)
+        onDispose { if(registered) runCatching { app.unregisterReceiver(receiver) } }
+    }
+    LaunchedEffect(revision,resumed,allowed) {
+        if(!resumed) return@LaunchedEffect
         loading = true; report = null; error = null; copied = false
+        delay(250)
         val result = withContext(Dispatchers.IO) { runCatching { collectReport(app) } }
-        if(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+        if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && allowed == hasConnectPermission(context)) {
             report = result.getOrNull()
             if(result.isFailure) error = "Rilevamento non riuscito. Riprova."
         }

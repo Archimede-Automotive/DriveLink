@@ -132,14 +132,14 @@ private val NightMuted=Color(0xFFB7B9BE)
         Text(value,Modifier.weight(.88f),fontSize=12.sp,lineHeight=16.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=TextAlign.End)
     }
 }
-@Composable internal fun GtTile(icon:Int,title:String,subtitle:String) {
+@Composable internal fun GtTile(icon:Int,title:String,subtitle:String,connected:Boolean=false) {
     val s=MaterialTheme.colorScheme;val shape=RoundedCornerShape(8.dp)
     Row(Modifier.fillMaxWidth().background(if(isNight())Brush.verticalGradient(listOf(Color(0xFF182027),Color(0xFF090D11)))else Brush.verticalGradient(listOf(Color.White,Color(0xFFE8EBEF))),shape).border(.7.dp,s.outline.copy(alpha=.55f),shape).padding(horizontal=10.dp,vertical=6.dp).heightIn(min=34.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
         GtIcon(icon,27.dp,s.onSurface)
         Column(Modifier.weight(1f)) {
             Text(title,fontSize=15.sp,fontWeight=FontWeight.SemiBold,lineHeight=18.sp)
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                Box(Modifier.size(6.dp).background(Brush.verticalGradient(listOf(s.onSurfaceVariant,s.outline)),CircleShape))
+                Box(Modifier.size(6.dp).background(if(connected)Brush.verticalGradient(listOf(Color(0xFF28F58A),Color(0xFF00A85A)))else Brush.verticalGradient(listOf(s.onSurfaceVariant,s.outline)),CircleShape))
                 Text(subtitle,fontSize=11.sp,color=s.onSurfaceVariant,lineHeight=14.sp)
             }
         }

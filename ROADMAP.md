@@ -15,3 +15,6 @@ Ogni gate può ridurre o rinviare scope; non fabbricare funzioni. Companion tele
 Unico target autoradio: Hizpo QS8 8/128; nessun gate per altri modelli.
 
 - 0.1.1 — GT Premium B UI, mockup approvato; collaudo visivo prima di ulteriori funzioni. Nomi associati locali, nessuna connessione dedotta. Nessun nuovo permesso.
+
+## 0.2.0 — Smart Bluetooth Connection, prima tappa (2026-12-08)
+Utente approva esplicitamente grafica 0.1.2 su Samsung: freeze layout B, palette, header, dock e quattro sezioni. Rifiniture residuali dopo QS8. Sorgente 0.2.0 candidato: osservazioni positive per A2DP uscita e HEADSET locali via API pubbliche getProfileConnectionState/getProfileProxy/getConnectedDevices, timeout e chiusura proxy anche se callback tardiva. Nessun risultato negativo dedotto da lista vuota; associazione distinta, punto verde solo prova positiva. Refresh su resume, pulsante e broadcast Bluetooth in foreground (payload ignorato, solo nuovo rilevamento, debounce 250ms); report cancellato alla pausa. Nessun pairing forzato, reconnect automatico o controllo profili riceventi, nessun nuovo permesso, nessun dato sensibile esportato o persistito. A2DP Sink, AVRCP Controller, HFP Client, PBAP ancora non verificati: QS8 e report fisico necessari. Non modifica DriveHome o stile congelato, eccetto stato dati reale. CI, release e collaudo 0.2.0 da verificare.
