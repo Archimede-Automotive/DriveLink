@@ -15,3 +15,6 @@ Decisione esplicita utente: unica autoradio target Hizpo QS8 8 GB / 128 GB nella
 
 ## Correzione UX — 2026-12-08
 Utente: non vuole Home in DriveLink perché esiste DriveHome. Eliminare Home/Hub dashboard, aprire direttamente gestione Bluetooth/Dispositivi. Proposta 4 sezioni Bluetooth, Musica, Telefono, Impostazioni; Rubrica/Recenti sotto Telefono, Diagnostica sotto Impostazioni. Non duplicare launcher, mappa, OBD, widget o sorgenti globali. Tutte le proposte grafiche con Home superate; approvazione ancora necessaria. Nessun codice avviato.
+
+## Avvio 0.1.0 — 2026-12-08
+Utente chiede prima APK in Releases: autorizzata base diagnostica, non approvazione del design finale. Schermata tecnica temporanea (no Home, no mockup congelato), SDK26/target35/JDK17, Kotlin Compose. Report read-only SDK/ABI/RAM/feature/adapter/paired count e candidati media visibili; niente binding, scansione, pairing, playback, HFP/PBAP, permessi contatti, rete o root. Soltanto BLUETOOTH legacy e CONNECT runtime. Copia manuale report, niente MAC/nomi/contatti. Impostazioni Bluetooth Android come scorciatoia esplicita. CI unit/lint/release unsigned/manifest allowlist, firma dedicata e pubblicazione prerelease dopo gate. Firma e hardware ancora da verificare. Nessuna altra repo modificata.

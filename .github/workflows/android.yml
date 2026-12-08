@@ -1,0 +1,90 @@
+name: Android CI
+on:
+  push:
+    branches: [main]
+    paths: ['app/**','*.gradle.kts','gradle.properties','.github/workflows/android.yml','scripts/**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish permanent-signed diagnostic APK
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Unit tests, lint, compile
+        run: gradle :app:testDebugUnitTest :app:lintDebug :app:assembleRelease --no-daemon --stacktrace
+      - name: Verify APK permissions
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions app/build/outputs/apk/release/app-release-unsigned.apk > "$RUNNER_TEMP/permissions.txt"
+          python3 scripts/check_permissions.py "$RUNNER_TEMP/permissions.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drivelink-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-latest
+    concurrency: drivelink-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;35.0.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: drivelink-unsigned
+          path: apk
+      - name: Sign with permanent certificate
+        env:
+          KEYSTORE_B64: ${{ secrets.DRIVELINK_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.DRIVELINK_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.DRIVELINK_KEY_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.DRIVELINK_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?Missing permanent DriveLink keystore}"
+          : "${STORE_PASSWORD:?Missing store password}"
+          : "${KEY_PASSWORD:?Missing key password}"
+          [[ "$EXPECTED_CERT" =~ ^[0-9a-f]{64}$ ]]
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/drivelink.p12"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/drivelink.p12"
+          version=$(sed -nE 's/.*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -f -p 4 apk/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/drivelink.p12" --ks-key-alias drivelink --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "DriveLink-$version-test.apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "DriveLink-$version-test.apk" | tee "$RUNNER_TEMP/cert.txt"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT" "$RUNNER_TEMP/cert.txt"
+          sha256sum "DriveLink-$version-test.apk" > "DriveLink-$version-test.apk.sha256"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Publish test prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Existing release: no overwrite"; exit 1
+          fi
+          gh release create "v$VERSION" "DriveLink-$VERSION-test.apk" "DriveLink-$VERSION-test.apk.sha256" --target "$GITHUB_SHA" --title "DriveLink $VERSION — Bluetooth Diagnostic" --notes "Diagnostic foundation only. QS8 physical testing pending. No working media/phone claims. No Home dashboard." --prerelease
