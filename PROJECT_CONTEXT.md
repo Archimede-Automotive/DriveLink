@@ -12,3 +12,6 @@ com.archimede.drivelink, Kotlin/Compose, minSDK26 provvisorio, compile/target35 
 
 ## Ambito hardware aggiornato — 2026-12-08
 Decisione esplicita utente: unica autoradio target Hizpo QS8 8 GB / 128 GB nella Ford Fiesta VI; Galaxy S25 FE smartphone di test. Escludere 8227L da requisiti, adapter, ottimizzazioni specifiche e gate di collaudo; non sviluppare per quel modello. Compatibilità generica Android e codice leggero restano principi, senza certificare altri dispositivi. SDK/ABI e capacità Bluetooth effettive QS8 ancora ignoti; minSdk provvisorio. Design ancora in attesa di approvazione (prima tavola valida come proposta, successive non valide). Nessun codice, CI o firma avviati.
+
+## Correzione UX — 2026-12-08
+Utente: non vuole Home in DriveLink perché esiste DriveHome. Eliminare Home/Hub dashboard, aprire direttamente gestione Bluetooth/Dispositivi. Proposta 4 sezioni Bluetooth, Musica, Telefono, Impostazioni; Rubrica/Recenti sotto Telefono, Diagnostica sotto Impostazioni. Non duplicare launcher, mappa, OBD, widget o sorgenti globali. Tutte le proposte grafiche con Home superate; approvazione ancora necessaria. Nessun codice avviato.
