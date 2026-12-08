@@ -42,3 +42,6 @@ Utente approva esplicitamente grafica 0.1.2 su Samsung: freeze layout B, palette
 
 ## 0.2.0 — release e installazione confermate
 CI 48146703718 success su d5909aa8ceed3a87e1ffc087992a7b19af4fb322; release v0.2.0 con APK e checksum verificata. Utente conferma installazione sul telefono. Test fisico richiesto: collegamento/scollegamento auricolare associato, indicatore positivo A2DP uscita/headset, aggiornamento al resume e mentre app aperta. Non ancora collaudato. QS8, A2DP Sink/HFP Client e integrazione DriveHome ancora da verificare. Nessuna modifica runtime.
+
+## 0.2.0 — prima prova fisica positiva Samsung, 2026-12-08
+Screenshot utente: adapter attivo, cinque associati; un auricolare con indicatore verde e label «Connesso · A2DP / headset locali», gli altri quattro con stato associato non verificato. Evidenza positiva del rilevamento profili pubblici locali su Galaxy S25 FE, non prova del trasporto audio, del vivavoce ricevente QS8, né di refresh automatico o disconnessione (ancora da testare). Nessun nome di dispositivo associato o screenshot archiviato. Prossimo test: scollegamento a DriveLink aperto senza refresh manuale; poi report QS8. Nessuna modifica runtime.
