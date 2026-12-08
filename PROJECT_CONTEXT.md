@@ -27,3 +27,6 @@ User selected proposal B and explicitly approved implementation of the four port
 
 ## 0.1.1 — Release e installazione confermate, 2026-12-08
 GitHub Actions 48135213026 success su 874483580f925c9359c9782fb0db6bf37e4a2d0c; release v0.1.1 con APK e checksum verificata. Utente conferma installazione. In attesa di screenshot delle quattro sezioni per confronto mockup B; nessuna parità grafica o compatibilità QS8 attestata. Nessun ulteriore intervento runtime prima del feedback.
+
+## 0.1.1 — confronto fisico Bluetooth, 2026-12-08
+Ricevuto screenshot reale portrait: Bluetooth attivo, cinque associati rilevati, stato connessione non verificato, audio/vivavoce da verificare. Non equivale a prova di profili o QS8. Rispetto al mockup B: logo troppo pesante, texture troppo visibile, pannelli e dock piatti, icone outline semplici anziché metalliche, glow diffuso invece che concentrato sui bordi; compattare righe senza perdere leggibilità, dock a superficie unica e stato con indicatore neutro per associazione, mai verde connessione non provata. Altre tre sezioni da verificare. Non archiviare screenshot o nomi associati, non cambiare runtime in questo passaggio.
