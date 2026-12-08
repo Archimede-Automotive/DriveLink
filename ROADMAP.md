@@ -13,3 +13,5 @@
 Ogni gate può ridurre o rinviare scope; non fabbricare funzioni. Companion telefono opzionale solo come progetto separato e approvato.
 
 Unico target autoradio: Hizpo QS8 8/128; nessun gate per altri modelli.
+
+- 0.1.1 — GT Premium B UI, mockup approvato; collaudo visivo prima di ulteriori funzioni. Nomi associati locali, nessuna connessione dedotta. Nessun nuovo permesso.

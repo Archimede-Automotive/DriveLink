@@ -1,4 +1,8 @@
 # Changelog
+## 0.1.1 — GT Premium B (candidate)
+- Four native Compose sections, custom vector icons and GT gradients, compact diagnostics, theme selector.
+- Real local paired list under existing permission; no connection inference, no media/phone access claims.
+- Build, signed prerelease and physical visual QA pending.
 ## Unreleased — 2026-12-08
 Studio iniziale, audit mirato dell'ecosistema, proposta architettura, compatibilità, privacy, test e design. Nessun codice Android, build, firma o APK. Mockup da approvare.
 
@@ -7,4 +11,4 @@ Studio iniziale, audit mirato dell'ecosistema, proposta architettura, compatibil
 - Eliminata la Home interna dalla specifica UX su richiesta utente; avvio diretto gestione Bluetooth, proposta quattro sezioni. Mockup con Home superati.
 
 ## 0.1.0 — Diagnostic foundation (development)
-Prima schermata tecnica, report locale, unit test e workflow di build/firma. Non ancora release verificata. Nessuna Home o funzionalità Bluetooth controllata.
+Prima schermata tecnica, report locale, unit test e workflow di build/firma. Release v0.1.0 firmata verificata, CI 48111610060 attempt 2 success. Nessuna Home o funzionalità Bluetooth controllata.

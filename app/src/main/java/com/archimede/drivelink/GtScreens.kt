@@ -1,0 +1,162 @@
+package com.archimede.drivelink
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable internal fun BluetoothPage(r:Report?,loading:Boolean,wide:Boolean,refresh:()->Unit,request:()->Unit,openBluetooth:()->Unit) {
+    val status=r?.adapter?.label ?: if(loading) "Rilevamento" else "Non verificabile"
+    val active=r?.adapter==AdapterState.ENABLED
+    val first:@Composable ()->Unit = {
+        GtPanel(accent=true) {
+            GtHeading(R.drawable.gt_bluetooth,"Bluetooth","Gestione dispositivi",true,status)
+            GtRule()
+            GtLine(R.drawable.gt_music,"Audio multimediale","Da verificare")
+            GtRule()
+            GtLine(R.drawable.gt_phone,"Vivavoce","Da verificare")
+            if(r?.adapter==AdapterState.PERMISSION_REQUIRED) GtAction("Consenti accesso Bluetooth",R.drawable.gt_bluetooth,onClick=request)
+            if(r?.adapter==AdapterState.DISABLED) GtAction("Apri Bluetooth Android",R.drawable.gt_settings,onClick=openBluetooth)
+        }
+    }
+    val second:@Composable ()->Unit = {
+        GtPanel {
+            GtHeading(R.drawable.gt_devices,"Dispositivi","Associati nello stack Android",false,r?.pairedCount?.takeIf{active}?.toString())
+            GtRule()
+            val devices=r?.pairedDevices
+            if(devices.isNullOrEmpty()) {
+                GtEmpty(if(devices==null) "Elenco non verificabile" else "Nessun dispositivo associato",
+                    if(devices==null) "Consenti l’accesso e attiva Bluetooth per rilevare gli associati." else "Usa le impostazioni Android per associare un dispositivo.")
+            } else {
+                devices.forEach { d ->
+                    GtTile(icon=when(d.icon){DeviceIcon.PHONE->R.drawable.gt_device;DeviceIcon.AUDIO->R.drawable.gt_audio;DeviceIcon.OTHER->R.drawable.gt_bluetooth},
+                        title=d.label,subtitle="Associato · connessione non verificata")
+                }
+            }
+            if(r?.adapter!=AdapterState.DISABLED) GtAction("Gestisci in Bluetooth Android",R.drawable.gt_settings,onClick=openBluetooth)
+            GtAction("Aggiorna",R.drawable.gt_refresh,enabled=!loading,onClick=refresh)
+        }
+    }
+    if(wide) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.Top) {
+        Box(Modifier.weight(1f)){first()};Box(Modifier.weight(1f)){second()}
+    } else { first();second() }
+    Text("Stato Bluetooth Android. I servizi dell’autoradio possono essere separati.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(horizontal=8.dp))
+}
+
+@Composable internal fun MusicPage(r:Report?) {
+    GtPanel(accent=true) {
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(88.dp).background(MaterialTheme.colorScheme.background,RoundedCornerShape(14.dp)).border(1.dp,MaterialTheme.colorScheme.outline.copy(alpha=.65f),RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center) {
+                GtIcon(R.drawable.gt_music,42.dp,MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                Text("Nessun dato multimediale",fontSize=19.sp,fontWeight=FontWeight.Bold)
+                Text("Audio smartphone",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp)
+                Text("Profilo da verificare",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=12.sp)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Box(Modifier.fillMaxWidth().height(4.dp).background(MaterialTheme.colorScheme.outline.copy(alpha=.3f),CircleShape))
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("—:—",fontSize=12.sp);Text("—:—",fontSize=12.sp)}
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+            listOf(R.drawable.gt_shuffle,R.drawable.gt_previous,R.drawable.gt_play,R.drawable.gt_next,R.drawable.gt_repeat).forEachIndexed { i,id ->
+                Box(Modifier.size(if(i==2)56.dp else 42.dp),contentAlignment=Alignment.Center) {
+                    if(i==2) GtMedallion(id,false,56.dp,disabled=true) else GtIcon(id,24.dp,MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.40f))
+                }
+            }
+        }
+        Text("Controlli indisponibili: nessuna sessione audio smartphone verificata.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    GtPanel {
+        GtHeading(R.drawable.gt_device,"Smartphone","Audio Bluetooth",false,"Da verificare")
+        GtRule()
+        GtLine(R.drawable.gt_music,"Servizi media visibili",r?.media?.size?.let{it.toString()} ?: "—")
+        Text("La visibilità dei servizi non prova la riproduzione dal telefono.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    GtPanel {
+        GtLine(R.drawable.gt_list,"Coda di riproduzione","Non disponibile")
+        GtRule();GtLine(R.drawable.gt_music,"Libreria musicale","Non disponibile")
+        GtRule();GtLine(R.drawable.gt_sliders,"Controlli audio","Non disponibili")
+    }
+}
+
+@Composable internal fun PhonePage() {
+    var section by rememberSaveable { mutableIntStateOf(1) }
+    GtPanel(accent=true) {
+        GtHeading(R.drawable.gt_phone,"Telefono","Gestione chiamate e contatti",true,"Da verificare")
+        GtRule()
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+            listOf("Preferiti" to R.drawable.gt_star,"Recenti" to R.drawable.gt_clock,"Tastierino" to R.drawable.gt_keypad).forEachIndexed { i,item ->
+                GtTab(item.first,item.second,section==i,Modifier.weight(1f)){section=i}
+            }
+        }
+    }
+    GtPanel {
+        val title=listOf("Contatti preferiti","Chiamate recenti","Tastierino")[section]
+        GtHeading(listOf(R.drawable.gt_star,R.drawable.gt_clock,R.drawable.gt_keypad)[section],title,"Vivavoce smartphone")
+        GtRule()
+        GtEmpty("Funzione non disponibile",when(section){0->"Rubrica PBAP e autorizzazioni non ancora verificate.";1->"Il registro chiamate dello smartphone non è ancora accessibile.";else->"Il profilo HFP Client non è ancora verificato. Nessuna chiamata verrà avviata."})
+    }
+}
+@Composable internal fun SettingsPage(r:Report?,mode:String,onTheme:()->Unit,onDiagnostic:()->Unit,onInfo:(String)->Unit,onBluetooth:()->Unit) {
+    GtPanel(accent=true) {
+        GtHeading(R.drawable.gt_settings,"Impostazioni","Configura DriveLink",true)
+        GtRule()
+        GtMenu(R.drawable.gt_bluetooth,"Bluetooth","Impostazioni di sistema",onClick=onBluetooth)
+        GtRule()
+        GtLine(R.drawable.gt_refresh,"Riconnessione automatica","Da verificare")
+        GtRule()
+        GtMenu(R.drawable.gt_palette,"Tema",when(mode){"day"->"Giorno";"night"->"Notte";else->"Automatico · Android"},onClick=onTheme)
+        GtRule()
+        GtMenu(R.drawable.gt_shield,"Privacy","Permessi, dati e utilizzo",onClick={onInfo("privacy")})
+        GtRule()
+        GtMenu(R.drawable.gt_info,"Informazioni app","Versione ${BuildConfig.VERSION_NAME}",onClick={onInfo("app")})
+        GtRule()
+        GtMenu(R.drawable.gt_activity,"Diagnostica","Stato sistema e informazioni tecniche",highlight=true,onClick=onDiagnostic)
+    }
+    SystemPanel(r)
+}
+@Composable private fun SystemPanel(r:Report?) {
+    GtPanel {
+        GtHeading(R.drawable.gt_chip,"Stato sistema","Riepilogo diagnostico · sola lettura")
+        GtRule()
+        GtLine(R.drawable.gt_device,"Modello dispositivo",r?.let{"${it.manufacturer} ${it.model}"} ?: "—")
+        GtRule();GtLine(R.drawable.gt_android,"Versione Android",r?.let{"${it.release} · SDK ${it.sdk}"} ?: "—")
+        GtRule();GtLine(R.drawable.gt_layers,"ABI",r?.abis?.ifBlank{"Non rilevata"} ?: "—")
+        GtRule();GtLine(R.drawable.gt_chip,"RAM rilevata",r?.ramMiB?.let{"$it MiB"} ?: "—")
+    }
+}
+@Composable internal fun DiagnosticsPage(r:Report?,loading:Boolean,copied:Boolean,refresh:()->Unit,request:()->Unit,openBluetooth:()->Unit,copy:()->Unit) {
+    SystemPanel(r)
+    GtPanel {
+        GtHeading(R.drawable.gt_bluetooth,"Bluetooth Android","Capacità dichiarate e stato reale")
+        GtRule();GtLine(R.drawable.gt_bluetooth,"Classic",r?.let{if(it.classic)"Dichiarata" else "Non dichiarata"} ?: "—")
+        GtRule();GtLine(R.drawable.gt_bluetooth,"BLE",r?.let{if(it.le)"Dichiarata" else "Non dichiarata"} ?: "—")
+        GtRule();GtLine(R.drawable.gt_settings,"Adapter",r?.adapter?.label ?: "—")
+        GtRule();GtLine(R.drawable.gt_devices,"Associati",r?.let{pairedLabel(it.adapter,it.pairedCount)} ?: "—")
+        if(r?.adapter==AdapterState.PERMISSION_REQUIRED) GtAction("Consenti accesso Bluetooth",R.drawable.gt_bluetooth,onClick=request)
+        GtAction("Apri Bluetooth Android",R.drawable.gt_settings,onClick=openBluetooth)
+    }
+    GtPanel {
+        GtHeading(R.drawable.gt_activity,"Profili smartphone","Capacità OEM non verificate")
+        listOf("A2DP Sink · Audio","AVRCP Controller · Comandi","HFP Client · Chiamate","PBAP Client · Rubrica").forEach { GtRule();GtLine(R.drawable.gt_bluetooth,it,"Da verificare") }
+    }
+    GtPanel {
+        GtHeading(R.drawable.gt_music,"Servizi multimediali","Solo servizi visibili, nessun collegamento")
+        GtRule();GtLine(R.drawable.gt_list,"Candidati esportati",r?.media?.size?.toString() ?: "Non verificabile")
+        if(r?.mediaPartial==true) Text("Ricerca parziale",fontSize=12.sp)
+        r?.media.orEmpty().forEach { Text("${it.packageName}\n${it.className}",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+    GtAction("Aggiorna diagnosi",R.drawable.gt_refresh,enabled=!loading,onClick=refresh)
+    GtAction(if(copied)"Report copiato" else "Copia report diagnostico",R.drawable.gt_copy,enabled=r!=null&&!loading,onClick=copy)
+    Text("Nessun dato online. Eseguire i test a veicolo fermo.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+}

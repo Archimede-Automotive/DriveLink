@@ -13,7 +13,8 @@ internal data class Report(
     val manufacturer: String, val model: String, val sdk: Int, val release: String,
     val abis: String, val ramMiB: Long?, val classic: Boolean, val le: Boolean,
     val adapter: AdapterState, val pairedCount: Int?,
-    val media: List<MediaCandidate>?, val mediaPartial: Boolean
+    val media: List<MediaCandidate>?, val mediaPartial: Boolean,
+    val pairedDevices: List<PairedDevice>? = null
 ) {
     // No serial, MAC, names of paired devices, contacts or logs.
     fun export(): String = buildString {
@@ -43,7 +44,13 @@ internal fun collectReport(context: Context): Report {
     val allowed = hasConnectPermission(context)
     val enabled = if (allowed) runCatching { adapter?.isEnabled }.getOrNull() else null
     val state = adapterState(adapter != null, allowed, enabled)
-    val count = if (state == AdapterState.ENABLED) runCatching { adapter?.bondedDevices?.size }.getOrNull() else null
+    val bonded = if (state == AdapterState.ENABLED) runCatching { adapter?.bondedDevices }.getOrNull() else null
+    val count = bonded?.size
+    // Names are visible only in this foreground UI, never exported or persisted.
+    val paired = bonded?.map { device ->
+        val name = runCatching { device.name }.getOrNull()
+        PairedDevice(deviceLabel(name), deviceIcon(runCatching { device.bluetoothClass?.majorDeviceClass }.getOrNull()))
+    }?.sortedBy { it.label.lowercase(java.util.Locale.ROOT) }
     val ram = runCatching {
         val info = ActivityManager.MemoryInfo()
         context.getSystemService(ActivityManager::class.java)?.let { it.getMemoryInfo(info); info.totalMem / 1048576 }
@@ -60,5 +67,5 @@ internal fun collectReport(context: Context): Report {
         Build.VERSION.RELEASE, Build.SUPPORTED_ABIS.joinToString(), ram,
         pm.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH),
         pm.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE), state, count,
-        if (successes == 0) null else distinctCandidates(candidates), successes < mediaActions.size)
+        if (successes == 0) null else distinctCandidates(candidates), successes < mediaActions.size, paired)
 }

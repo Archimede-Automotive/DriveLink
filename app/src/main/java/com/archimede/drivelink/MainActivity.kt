@@ -3,20 +3,24 @@ package com.archimede.drivelink
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -29,114 +33,112 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                primary = Color(0xFFF06470), onPrimary = Color(0xFF201014),
-                background = Color(0xFF101114), surface = Color(0xFF1B1C20),
-                onSurface = Color(0xFFF1F1F4), onBackground = Color(0xFFF1F1F4)
-            )) { DiagnosticsScreen() }
-        }
+        setContent { DriveLinkApp() }
     }
 }
 
+private enum class Page(val label: String, val icon: Int) {
+    BLUETOOTH("Bluetooth",R.drawable.gt_bluetooth), MUSIC("Musica",R.drawable.gt_music),
+    PHONE("Telefono",R.drawable.gt_phone), SETTINGS("Impostazioni",R.drawable.gt_settings)
+}
+
 @Composable
-private fun DiagnosticsScreen() {
+private fun DriveLinkApp() {
     val context = LocalContext.current
     val app = context.applicationContext
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val prefs = remember { app.getSharedPreferences("appearance", Context.MODE_PRIVATE) }
+    var mode by remember { mutableStateOf(prefs.getString("theme","system") ?: "system") }
+    val dark = when(mode) { "day" -> false; "night" -> true; else -> isSystemInDarkTheme() }
+    var pageName by rememberSaveable { mutableStateOf(Page.BLUETOOTH.name) }
+    val page = Page.valueOf(pageName)
+    var diagnostic by rememberSaveable { mutableStateOf(false) }
+    var themeDialog by rememberSaveable { mutableStateOf(false) }
+    var infoDialog by rememberSaveable { mutableStateOf("") }
     var revision by remember { mutableIntStateOf(0) }
     var report by remember { mutableStateOf<Report?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var copied by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { revision++ }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) revision++ }
+        val observer = LifecycleEventObserver { _, event ->
+            if(event == Lifecycle.Event.ON_RESUME) revision++
+            if(event == Lifecycle.Event.ON_STOP) { report = null; copied = false }
+        }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(revision) {
-        loading = true
-        copied = false
-        report = null
-        error = null
+        loading = true; report = null; error = null; copied = false
         val result = withContext(Dispatchers.IO) { runCatching { collectReport(app) } }
-        report = result.getOrNull()
-        if (result.isFailure) error = "Rilevamento non riuscito. Riprova."
+        if(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            report = result.getOrNull()
+            if(result.isFailure) error = "Rilevamento non riuscito. Riprova."
+        }
         loading = false
     }
-    Surface(modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("/// DriveLink", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
-            Text("Diagnostica Bluetooth", style = MaterialTheme.typography.headlineSmall)
-            Text("0.1.0 · Test QS8 · Solo lettura", color = Color(0xFFB7B9BE))
-            Text("Verifica l'accesso allo stack Android. I servizi OEM possono essere separati.")
-            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            val r = report
-            if (r != null) {
-                Section("Dispositivo") {
-                    Item("Modello", "${r.manufacturer} ${r.model}")
-                    Item("Android", "${r.release} · SDK ${r.sdk}")
-                    Item("ABI", r.abis.ifBlank { "Non rilevata" })
-                    Item("RAM rilevata", r.ramMiB?.let { "$it MiB" } ?: "Non rilevata")
+    val refresh = { revision++; Unit }
+    val openBluetooth = {
+        if(runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }.isFailure)
+            error = "Impostazioni Bluetooth non disponibili."
+        Unit
+    }
+    val request = { if(Build.VERSION.SDK_INT >= 31) permission.launch(Manifest.permission.BLUETOOTH_CONNECT) }
+    BackHandler(enabled = diagnostic || page != Page.BLUETOOTH) {
+        if(diagnostic) diagnostic = false else pageName = Page.BLUETOOTH.name
+    }
+    GtTheme(dark) {
+        val activity = context as? ComponentActivity
+        SideEffect {
+            activity?.window?.let { window ->
+                androidx.core.view.WindowCompat.getInsetsController(window,window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
                 }
-                Section("Bluetooth Android") {
-                    Item("Feature Classic", if (r.classic) "Dichiarata" else "Non dichiarata")
-                    Item("Feature BLE", if (r.le) "Dichiarata" else "Non dichiarata")
-                    Item("Adapter", r.adapter.label)
-                    Item("Dispositivi associati (conteggio)", pairedLabel(r.adapter, r.pairedCount))
-                    if (Build.VERSION.SDK_INT >= 31 && !hasConnectPermission(context)) {
-                        Button(onClick = { permission.launch(Manifest.permission.BLUETOOTH_CONNECT) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                            Text("Consenti accesso Bluetooth")
+            }
+        }
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().background(if(dark) Brush.verticalGradient(listOf(Color.Black,Color(0xFF050507),Color.Black)) else Brush.verticalGradient(listOf(Color(0xFFF1F3F6),Color(0xFFE1E5EA)))).safeDrawingPadding().padding(horizontal=8.dp)) {
+                GtHeader(Modifier.fillMaxWidth(),dark)
+                if(loading) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+                error?.let { Text(it,color=MaterialTheme.colorScheme.error,modifier=Modifier.padding(6.dp)) }
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val wide = maxWidth >= 600.dp
+                    key(page,diagnostic) {
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top=8.dp,bottom=12.dp),
+                            verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                            val r = report
+                            when(page) {
+                                Page.BLUETOOTH -> BluetoothPage(r,loading,wide,refresh,request,openBluetooth)
+                                Page.MUSIC -> MusicPage(r)
+                                Page.PHONE -> PhonePage()
+                                Page.SETTINGS -> if(diagnostic) DiagnosticsPage(r,loading,copied,refresh,request,openBluetooth) {
+                                    val value = report ?: return@DiagnosticsPage
+                                    context.getSystemService(ClipboardManager::class.java)?.let {
+                                        it.setPrimaryClip(ClipData.newPlainText("DriveLink diagnostica",value.export()))
+                                        copied = true
+                                    }
+                                } else SettingsPage(r,mode,{themeDialog=true},{diagnostic=true},{infoDialog=it},openBluetooth)
+                            }
                         }
                     }
                 }
-                Section("Profili smartphone") {
-                    listOf("A2DP Sink · Audio", "AVRCP Controller · Comandi", "HFP Client · Chiamate", "PBAP Client · Rubrica").forEach { Item(it, "Da verificare") }
-                    Text("Nessuna capacità OEM è confermata da questo rilevamento.")
-                }
-                Section("Servizi multimediali visibili") {
-                    Text("Candidati esportati: ${r.media?.size ?: "Non verificabile"}")
-                    if (r.mediaPartial) Text("Ricerca parziale")
-                    r.media.orEmpty().forEach { Text("${it.packageName}\n${it.className}", style = MaterialTheme.typography.bodySmall) }
-                    Text("Non è stato tentato alcun collegamento ai servizi.")
-                }
+                GtDock(Page.entries.map { it.label to it.icon },page.ordinal) { i -> pageName=Page.entries[i].name;diagnostic=false }
             }
-            Button(onClick = { revision++ }, enabled = !loading, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Aggiorna diagnosi") }
-            OutlinedButton(onClick = {
-                if (runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }.isFailure)
-                    error = "Impostazioni Bluetooth non disponibili."
-            }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Apri impostazioni Bluetooth Android") }
-            OutlinedButton(onClick = {
-                val value = report ?: return@OutlinedButton
-                val clipboard = context.getSystemService(ClipboardManager::class.java)
-                if (clipboard != null) {
-                    clipboard.setPrimaryClip(ClipData.newPlainText("DriveLink diagnostica", value.export()))
-                    copied = true
+        }
+        if(themeDialog) AlertDialog(onDismissRequest={themeDialog=false},title={Text("Tema")},text={
+            Column {
+                listOf("night" to "Notte", "day" to "Giorno", "system" to "Automatico · segue Android").forEach { (key,label) ->
+                    Row(Modifier.fillMaxWidth().clickable { mode=key;prefs.edit().putString("theme",key).apply();themeDialog=false }.heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically) {
+                        RadioButton(selected=mode==key,onClick=null);Spacer(Modifier.width(10.dp));Text(label)
+                    }
                 }
-            }, enabled = r != null && !loading, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(if (copied) "Report copiato" else "Copia report diagnostico")
+                Text("Nessuna localizzazione richiesta. Alba e tramonto non verificati.",style=MaterialTheme.typography.bodySmall)
             }
-            Text("Nessun dato inviato online. Nessuna modifica alle connessioni. Eseguire i test a veicolo fermo.",
-                style = MaterialTheme.typography.bodySmall, color = Color(0xFFB7B9BE))
-        }
-    }
-}
-
-@Composable private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF22242A))) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            content()
-        }
-    }
-}
-
-@Composable private fun Item(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = Color(0xFFB7B9BE))
-        Text(value, style = MaterialTheme.typography.bodyLarge)
+        },confirmButton={TextButton(onClick={themeDialog=false}){Text("Chiudi")}})
+        if(infoDialog.isNotEmpty()) AlertDialog(onDismissRequest={infoDialog=""},title={Text(if(infoDialog=="privacy") "Privacy" else "DriveLink")},text={
+            Text(if(infoDialog=="privacy") "Solo lettura. Nomi Bluetooth visibili localmente, esclusi dal report. Nessun dato online, contatto, registro chiamate o posizione raccolti." else "Versione ${BuildConfig.VERSION_NAME} · Archimede Projects\nGT Premium · prerelease diagnostica. Profili smartphone e firmware QS8 non ancora verificati.")
+        },confirmButton={TextButton(onClick={infoDialog=""}){Text("Chiudi")}})
     }
 }
