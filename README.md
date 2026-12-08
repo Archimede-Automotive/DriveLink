@@ -11,3 +11,6 @@ Archimede Projects / FordFiesta. Obiettivi condizionati alla compatibilità real
 
 ## 0.1.1 — GT Premium B
 Interfaccia nativa approvata, quattro sezioni, diagnostica e temi. Elenco associati locale, nessuna conferma di connessione attiva; profili media/telefono non verificati. Verificare CI e asset prima di installare; collaudo grafico e QS8 pendenti.
+
+## 0.1.2 — GT Premium B refinement
+Correzioni visive sulla base dei quattro screenshot reali. Funzioni, privacy e firma invariate. Verificare CI, release e screenshot prima di dichiarare completato il collaudo.

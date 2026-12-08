@@ -107,11 +107,11 @@ private fun DriveLinkApp() {
                     val wide = maxWidth >= 600.dp
                     key(page,diagnostic) {
                         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top=8.dp,bottom=12.dp),
-                            verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                            verticalArrangement=Arrangement.spacedBy(10.dp)) {
                             val r = report
                             when(page) {
                                 Page.BLUETOOTH -> BluetoothPage(r,loading,wide,refresh,request,openBluetooth)
-                                Page.MUSIC -> MusicPage(r)
+                                Page.MUSIC -> MusicPage()
                                 Page.PHONE -> PhonePage()
                                 Page.SETTINGS -> if(diagnostic) DiagnosticsPage(r,loading,copied,refresh,request,openBluetooth) {
                                     val value = report ?: return@DiagnosticsPage

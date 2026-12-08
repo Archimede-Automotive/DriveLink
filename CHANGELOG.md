@@ -1,8 +1,11 @@
 # Changelog
+## 0.1.2 — GT Premium B refinement (candidate)
+- Rifiniture visive comuni, dock continuo, logo, icone, bordi e densità. Nessuna nuova capacità Bluetooth.
+- Build/firma e collaudo visivo da verificare.
 ## 0.1.1 — GT Premium B (candidate)
 - Four native Compose sections, custom vector icons and GT gradients, compact diagnostics, theme selector.
 - Real local paired list under existing permission; no connection inference, no media/phone access claims.
-- Build, signed prerelease and physical visual QA pending.
+- Build e signed prerelease v0.1.1 verificati, run 48135213026; screenshot fisici ricevuti, rifiniture necessarie.
 ## Unreleased — 2026-12-08
 Studio iniziale, audit mirato dell'ecosistema, proposta architettura, compatibilità, privacy, test e design. Nessun codice Android, build, firma o APK. Mockup da approvare.
 

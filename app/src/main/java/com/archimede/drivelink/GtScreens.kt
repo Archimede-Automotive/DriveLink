@@ -52,19 +52,19 @@ import androidx.compose.ui.unit.sp
     Text("Stato Bluetooth Android. I servizi dell’autoradio possono essere separati.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(horizontal=8.dp))
 }
 
-@Composable internal fun MusicPage(r:Report?) {
+@Composable internal fun MusicPage() {
     GtPanel(accent=true) {
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(88.dp).background(MaterialTheme.colorScheme.background,RoundedCornerShape(14.dp)).border(1.dp,MaterialTheme.colorScheme.outline.copy(alpha=.65f),RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center) {
+            Box(Modifier.size(84.dp).background(MaterialTheme.colorScheme.background,RoundedCornerShape(14.dp)).border(1.dp,MaterialTheme.colorScheme.outline.copy(alpha=.65f),RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center) {
                 GtIcon(R.drawable.gt_music,42.dp,MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                Text("Nessun dato multimediale",fontSize=19.sp,fontWeight=FontWeight.Bold)
-                Text("Audio smartphone",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp)
-                Text("Profilo da verificare",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=12.sp)
+                Text("Nessun brano disponibile",fontSize=18.sp,lineHeight=22.sp,fontWeight=FontWeight.SemiBold)
+                Text("Audio smartphone",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp,lineHeight=16.sp)
+                Text("Profilo da verificare",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=12.sp,lineHeight=15.sp)
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
         Box(Modifier.fillMaxWidth().height(4.dp).background(MaterialTheme.colorScheme.outline.copy(alpha=.3f),CircleShape))
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("—:—",fontSize=12.sp);Text("—:—",fontSize=12.sp)}
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
@@ -74,13 +74,11 @@ import androidx.compose.ui.unit.sp
                 }
             }
         }
-        Text("Controlli indisponibili: nessuna sessione audio smartphone verificata.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Comandi non disponibili · sessione non verificata",fontSize=11.sp,lineHeight=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
     GtPanel {
         GtHeading(R.drawable.gt_device,"Smartphone","Audio Bluetooth",false,"Da verificare")
-        GtRule()
-        GtLine(R.drawable.gt_music,"Servizi media visibili",r?.media?.size?.let{it.toString()} ?: "—")
-        Text("La visibilità dei servizi non prova la riproduzione dal telefono.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Verifica tecnica in Impostazioni › Diagnostica.",fontSize=11.sp,lineHeight=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
     GtPanel {
         GtLine(R.drawable.gt_list,"Coda di riproduzione","Non disponibile")
@@ -94,16 +92,13 @@ import androidx.compose.ui.unit.sp
     GtPanel(accent=true) {
         GtHeading(R.drawable.gt_phone,"Telefono","Gestione chiamate e contatti",true,"Da verificare")
         GtRule()
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-            listOf("Preferiti" to R.drawable.gt_star,"Recenti" to R.drawable.gt_clock,"Tastierino" to R.drawable.gt_keypad).forEachIndexed { i,item ->
-                GtTab(item.first,item.second,section==i,Modifier.weight(1f)){section=i}
-            }
-        }
+        GtSegments(listOf("Preferiti" to R.drawable.gt_star,"Recenti" to R.drawable.gt_clock,"Tastierino" to R.drawable.gt_keypad),section){section=it}
     }
     GtPanel {
         val title=listOf("Contatti preferiti","Chiamate recenti","Tastierino")[section]
         GtHeading(listOf(R.drawable.gt_star,R.drawable.gt_clock,R.drawable.gt_keypad)[section],title,"Vivavoce smartphone")
         GtRule()
+        Box(Modifier.fillMaxWidth().padding(top=8.dp),contentAlignment=Alignment.Center){ GtMedallion(listOf(R.drawable.gt_star,R.drawable.gt_clock,R.drawable.gt_keypad)[section],size=54.dp) }
         GtEmpty("Funzione non disponibile",when(section){0->"Rubrica PBAP e autorizzazioni non ancora verificate.";1->"Il registro chiamate dello smartphone non è ancora accessibile.";else->"Il profilo HFP Client non è ancora verificato. Nessuna chiamata verrà avviata."})
     }
 }
