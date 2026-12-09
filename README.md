@@ -7,7 +7,7 @@ Archimede Projects / FordFiesta. Obiettivi condizionati alla compatibilità real
 - [DriveHome](docs/DRIVEHOME_INTEGRATION.md) · [Test](docs/TEST_PLAN.md) · [Privacy](docs/PRIVACY.md) · [Design](docs/design/FIESTA_NIGHT_COCKPIT.md)
 
 ## 0.1.0 — Diagnostic foundation (development)
-[Releases](https://github.com/archimede-projects/DriveLink/releases) · [Firma](docs/signing.md). Solo diagnostica Bluetooth e report; nessuna Home. CI e firma permanente v0.1.0 verificate.
+[Releases](https://github.com/Archimede-Automotive/DriveLink/releases) · [Firma](docs/signing.md). Solo diagnostica Bluetooth e report; nessuna Home. CI e firma permanente v0.1.0 verificate.
 
 ## 0.1.1 — GT Premium B
 Interfaccia nativa approvata, quattro sezioni, diagnostica e temi. Elenco associati locale, nessuna conferma di connessione attiva; profili media/telefono non verificati. Verificare CI e asset prima di installare; collaudo grafico e QS8 pendenti.
