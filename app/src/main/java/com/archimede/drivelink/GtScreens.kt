@@ -130,7 +130,7 @@ import androidx.compose.ui.unit.sp
         GtRule();GtLine(R.drawable.gt_chip,"RAM rilevata",r?.ramMiB?.let{"$it MiB"} ?: "—")
     }
 }
-@Composable internal fun DiagnosticsPage(r:Report?,loading:Boolean,copied:Boolean,refresh:()->Unit,request:()->Unit,openBluetooth:()->Unit,copy:()->Unit) {
+@Composable internal fun DiagnosticsPage(r:Report?,loading:Boolean,copied:Boolean,refresh:()->Unit,request:()->Unit,openBluetooth:()->Unit,probing:MediaCandidate?,results:List<MediaProbeResult>,onProbe:(MediaCandidate)->Unit,onCancel:()->Unit,copy:()->Unit) {
     SystemPanel(r)
     GtPanel {
         GtHeading(R.drawable.gt_bluetooth,"Bluetooth Android","Capacità dichiarate e stato reale")
@@ -148,12 +148,43 @@ import androidx.compose.ui.unit.sp
         listOf("A2DP Sink · Audio","AVRCP Controller · Comandi","HFP Client · Chiamate","PBAP Client · Rubrica").forEach { GtRule();GtLine(R.drawable.gt_bluetooth,it,"Da verificare") }
     }
     GtPanel {
-        GtHeading(R.drawable.gt_music,"Servizi multimediali","Solo servizi visibili, nessun collegamento")
+        GtHeading(R.drawable.gt_music,"Servizi multimediali","Candidati visibili nello stack Android")
         GtRule();GtLine(R.drawable.gt_list,"Candidati esportati",r?.media?.size?.toString() ?: "Non verificabile")
         if(r?.mediaPartial==true) Text("Ricerca parziale",fontSize=12.sp)
         r?.media.orEmpty().forEach { Text("${it.packageName}\n${it.className}",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant) }
     }
-    GtAction("Aggiorna diagnosi",R.drawable.gt_refresh,enabled=!loading,onClick=refresh)
-    GtAction(if(copied)"Report copiato" else "Copia report diagnostico",R.drawable.gt_copy,enabled=r!=null&&!loading,onClick=copy)
+    MediaProbePanel(r,loading,probing,results,onProbe,onCancel)
+    GtAction("Aggiorna diagnosi",R.drawable.gt_refresh,enabled=!loading&&probing==null,onClick=refresh)
+    GtAction(if(copied)"Report copiato" else "Copia report diagnostico",R.drawable.gt_copy,enabled=r!=null&&!loading&&probing==null,onClick=copy)
     Text("Nessun dato online. Eseguire i test a veicolo fermo.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable private fun MediaProbePanel(r:Report?,loading:Boolean,probing:MediaCandidate?,results:List<MediaProbeResult>,onProbe:(MediaCandidate)->Unit,onCancel:()->Unit) {
+    var confirm by remember { mutableStateOf<MediaCandidate?>(null) }
+    GtPanel {
+        GtHeading(R.drawable.gt_activity,"Test accesso audio","MediaBrowser · test volontario")
+        Text("A veicolo fermo. Scegli un servizio: verrà aperta una breve connessione di sola lettura. Nessun comando di riproduzione; il servizio esterno potrebbe avviarsi.",fontSize=12.sp,lineHeight=16.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        val candidates = r?.legacyMedia.orEmpty()
+        if(candidates.isEmpty()) GtEmpty("Nessun candidato verificabile","I servizi esclusivamente Media3 o proprietari non sono provati da questo test.")
+        candidates.forEach { candidate ->
+            GtRule()
+            Text(candidate.packageName,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+            Text(candidate.className,fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            results.lastOrNull { it.candidate==candidate }?.let { result ->
+                Text(result.export().substringAfter(": "),fontSize=12.sp,lineHeight=16.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            GtAction(if(probing==candidate)"Verifica in corso…" else "Verifica accesso",R.drawable.gt_activity,enabled=!loading&&probing==null,onClick={confirm=candidate})
+        }
+        if(probing!=null) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            GtAction("Annulla test",R.drawable.gt_refresh,onClick=onCancel)
+        }
+        Text("Una sessione accessibile non dimostra l'origine Bluetooth dello smartphone. I risultati sono istantanei, non stati in tempo reale.",fontSize=11.sp,lineHeight=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    confirm?.let { candidate ->
+        AlertDialog(onDismissRequest={confirm=null},title={Text("Verifica servizio audio?")},
+            text={Text("${candidate.packageName}\nIl test apre il servizio e legge solo la presenza di metadati/stato e azioni dichiarate, senza inviare comandi. Prosegui solo a veicolo fermo.")},
+            confirmButton={TextButton(onClick={confirm=null;onProbe(candidate)},enabled=!loading&&probing==null&&candidate in r?.legacyMedia.orEmpty()){Text("Verifica")}},
+            dismissButton={TextButton(onClick={confirm=null}){Text("Annulla")}})
+    }
 }

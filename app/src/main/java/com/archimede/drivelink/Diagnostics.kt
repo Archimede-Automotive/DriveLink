@@ -16,7 +16,8 @@ internal data class Report(
     val adapter: AdapterState, val pairedCount: Int?,
     val media: List<MediaCandidate>?, val mediaPartial: Boolean,
     val pairedDevices: List<PairedDevice>? = null,
-    val audioOutputObserved: Int = 0, val headsetObserved: Int = 0
+    val audioOutputObserved: Int = 0, val headsetObserved: Int = 0,
+    val legacyMedia: List<MediaCandidate> = emptyList()
 ) {
     // No serial, MAC, names of paired devices, contacts or logs.
     fun export(): String = buildString {
@@ -31,6 +32,7 @@ internal data class Report(
         appendLine("Associati (stack Android): ${pairedLabel(adapter, pairedCount)}")
         appendLine("Servizi media visibili: ${media?.size ?: "Non verificabile"}; ricerca parziale: $mediaPartial")
         media.orEmpty().forEach { appendLine("${it.packageName}/${it.className}") }
+        appendLine("MediaBrowser legacy candidati al test: ${legacyMedia.size}")
         appendLine("A2DP uscita (osservati): ${audioOutputObserved.takeIf { it > 0 } ?: "Non verificabile"}")
         appendLine("Headset locale (osservati): ${headsetObserved.takeIf { it > 0 } ?: "Non verificabile"}")
         appendLine("A2DP Sink / AVRCP Controller / HFP Client / PBAP Client: non verificati")
@@ -62,16 +64,20 @@ internal suspend fun collectReport(context: Context): Report {
         context.getSystemService(ActivityManager::class.java)?.let { it.getMemoryInfo(info); info.totalMem / 1048576 }
     }.getOrNull()
     var successes = 0
+    val legacy = mutableListOf<MediaCandidate>()
     val candidates = mediaActions.flatMap { action ->
         runCatching {
             pm.queryIntentServices(Intent(action), 0).mapNotNull { it.serviceInfo }
                 .filter { it.exported && it.enabled }
                 .map { MediaCandidate(it.packageName, it.name) }
-        }.onSuccess { successes++ }.getOrDefault(emptyList())
+        }.onSuccess { found ->
+            successes++
+            if(action == LEGACY_MEDIA_ACTION) legacy.addAll(found)
+        }.getOrDefault(emptyList())
     }
     return Report(Build.MANUFACTURER, Build.MODEL, Build.VERSION.SDK_INT,
         Build.VERSION.RELEASE, Build.SUPPORTED_ABIS.joinToString(), ram,
         pm.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH),
         pm.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE), state, count,
-        if (successes == 0) null else distinctCandidates(candidates), successes < mediaActions.size, paired, audio.size, headset.size)
+        if (successes == 0) null else distinctCandidates(candidates), successes < mediaActions.size, paired, audio.size, headset.size, distinctCandidates(legacy))
 }

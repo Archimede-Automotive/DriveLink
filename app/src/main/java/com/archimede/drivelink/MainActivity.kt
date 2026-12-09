@@ -66,6 +66,8 @@ private fun DriveLinkApp() {
     var report by remember { mutableStateOf<Report?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var copied by remember { mutableStateOf(false) }
+    var probeRequest by remember { mutableStateOf<MediaCandidate?>(null) }
+    var probeResults by remember { mutableStateOf<List<MediaProbeResult>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { revision++ }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -73,7 +75,7 @@ private fun DriveLinkApp() {
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if(event == Lifecycle.Event.ON_RESUME) { resumed = true; revision++ }
-            if(event == Lifecycle.Event.ON_PAUSE) { resumed = false; report = null; copied = false }
+            if(event == Lifecycle.Event.ON_PAUSE) { resumed = false; report = null; copied = false; probeRequest = null; probeResults = emptyList() }
             if(event == Lifecycle.Event.ON_STOP) { report = null; copied = false }
         }
         lifecycle.addObserver(observer)
@@ -110,6 +112,16 @@ private fun DriveLinkApp() {
         }
         loading = false
     }
+    LaunchedEffect(probeRequest,resumed,diagnostic,page) {
+        val selected = probeRequest ?: return@LaunchedEffect
+        if(!resumed || !diagnostic || page != Page.SETTINGS) { probeRequest = null; return@LaunchedEffect }
+        val outcome = probeMediaService(app,selected)
+        if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && probeRequest == selected) {
+            probeResults = probeResults.filterNot { it.candidate == selected } + outcome
+            copied = false
+            probeRequest = null
+        }
+    }
     val refresh = { revision++; Unit }
     val openBluetooth = {
         if(runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }.isFailure)
@@ -118,7 +130,7 @@ private fun DriveLinkApp() {
     }
     val request = { if(Build.VERSION.SDK_INT >= 31) permission.launch(Manifest.permission.BLUETOOTH_CONNECT) }
     BackHandler(enabled = diagnostic || page != Page.BLUETOOTH) {
-        if(diagnostic) diagnostic = false else pageName = Page.BLUETOOTH.name
+        if(diagnostic) { diagnostic = false; probeRequest = null } else pageName = Page.BLUETOOTH.name
     }
     GtTheme(dark) {
         val activity = context as? ComponentActivity
@@ -145,10 +157,12 @@ private fun DriveLinkApp() {
                                 Page.BLUETOOTH -> BluetoothPage(r,loading,wide,refresh,request,openBluetooth)
                                 Page.MUSIC -> MusicPage()
                                 Page.PHONE -> PhonePage()
-                                Page.SETTINGS -> if(diagnostic) DiagnosticsPage(r,loading,copied,refresh,request,openBluetooth) {
+                                Page.SETTINGS -> if(diagnostic) DiagnosticsPage(r,loading,copied,refresh,request,openBluetooth,probeRequest,probeResults,{ candidate ->
+                                    if(probeRequest == null && !loading && r != null && isEligibleMediaProbe(candidate,r.legacyMedia)) { probeRequest = candidate; copied = false }
+                                },{ probeRequest = null }) {
                                     val value = report ?: return@DiagnosticsPage
                                     context.getSystemService(ClipboardManager::class.java)?.let {
-                                        it.setPrimaryClip(ClipData.newPlainText("DriveLink diagnostica",value.export()))
+                                        it.setPrimaryClip(ClipData.newPlainText("DriveLink diagnostica",value.export()+mediaProbeReport(probeResults)))
                                         copied = true
                                     }
                                 } else SettingsPage(r,mode,{themeDialog=true},{diagnostic=true},{infoDialog=it},openBluetooth)
@@ -156,7 +170,7 @@ private fun DriveLinkApp() {
                         }
                     }
                 }
-                GtDock(Page.entries.map { it.label to it.icon },page.ordinal) { i -> pageName=Page.entries[i].name;diagnostic=false }
+                GtDock(Page.entries.map { it.label to it.icon },page.ordinal) { i -> pageName=Page.entries[i].name;diagnostic=false;probeRequest=null }
             }
         }
         if(themeDialog) AlertDialog(onDismissRequest={themeDialog=false},title={Text("Tema")},text={
@@ -170,7 +184,7 @@ private fun DriveLinkApp() {
             }
         },confirmButton={TextButton(onClick={themeDialog=false}){Text("Chiudi")}})
         if(infoDialog.isNotEmpty()) AlertDialog(onDismissRequest={infoDialog=""},title={Text(if(infoDialog=="privacy") "Privacy" else "DriveLink")},text={
-            Text(if(infoDialog=="privacy") "Solo lettura. Nomi Bluetooth visibili localmente, esclusi dal report. Nessun dato online, contatto, registro chiamate o posizione raccolti." else "Versione ${BuildConfig.VERSION_NAME} · Archimede Projects\nGT Premium · prerelease diagnostica. Profili smartphone e firmware QS8 non ancora verificati.")
+            Text(if(infoDialog=="privacy") "Solo lettura. Nomi Bluetooth esclusi dal report. Test MediaBrowser solo su richiesta, senza comandi o titoli esportati. DriveLink non invia dati online, non accede a contatti o posizione." else "Versione ${BuildConfig.VERSION_NAME} · Archimede Projects\nGT Premium · prerelease diagnostica. Profili smartphone e firmware QS8 non ancora verificati.")
         },confirmButton={TextButton(onClick={infoDialog=""}){Text("Chiudi")}})
     }
 }

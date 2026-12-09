@@ -4,3 +4,5 @@ Offline di default, no INTERNET, ads, analytics, server, notification listener, 
 0.1.1: nomi degli associati mostrati esclusivamente in UI sotto il permesso Bluetooth esistente, non persistiti, non esportati e nessun fallback MAC. Report azzerato su stop; nessun accesso contatti o chiamate.
 
 0.2.0: confronto oggetti BluetoothDevice in memoria per profili locali; nessun indirizzo letto/esportato/persistito. Solo conteggi positivi nel report. Receiver dinamico foreground, intent solo trigger e payload ignorato; nessun comando. Stato cancellato su pausa.
+
+0.2.1: test volontario di servizio media legacy; solo booleani presenza metadati/stato e azioni dichiarate, nessun titolo/artist/artwork/queue letto per visualizzazione o esportato, nessun log contenuti, session token non conservato. Esiti e componenti in memoria fino alla pausa, copia report esplicita. Un servizio esterno può avviarsi durante il bind; nessun comando inviato da DriveLink.

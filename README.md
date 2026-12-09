@@ -17,3 +17,6 @@ Correzioni visive sulla base dei quattro screenshot reali. Funzioni, privacy e f
 
 ## 0.2.0 — Smart Bluetooth Connection
 Candidato: connessioni osservabili nei profili Android locali e aggiornamento foreground, design 0.1.2 approvato. Profili smartphone riceventi e QS8 non ancora verificati. Nessun nuovo permesso; pairing gestito da Android. Verificare CI e asset.
+
+## 0.2.1 — Media access diagnostic gate
+In Impostazioni → Diagnostica, scegliere e confermare un MediaBrowser legacy visibile per verificare accesso in sola lettura. Nessun controllo di riproduzione; origine smartphone non ancora verificata. Candidato, verificare CI e release.

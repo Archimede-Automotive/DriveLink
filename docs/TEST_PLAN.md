@@ -8,3 +8,5 @@
 0.1.1: test mapping label/class e redazione nomi; verificare apertura Bluetooth, quattro tab e Back, permesso negato/concesso, elenco vuoto/reale, assenza finti dati, impostazioni tema persistenti, report copiato, font scale, portrait 360/393dp e QS8, landscape, confronto con mockup B. Nessuna dichiarazione visuale prima di screenshot runtime.
 
 0.2.0: test unit positivi/unknown e redazione; Samsung auricolare già associato, collegamento/scollegamento via Android, refresh e resume, Bluetooth off/on, revoca CONNECT, timeout e pause durante probe. Nessuna deduzione di stato negativo. QS8: report completo e prove ruoli OEM distinte. Confermare nessuna regressione visuale 0.1.2 e firma.
+
+0.2.1: unit eleggibilità legacy e report unknown/failure; test fisico su QS8 e Samsung: selezione confermata, rifiuto, timeout, servizio accessibile, annulla, cambio tab/pausa, report senza contenuti media, nessuna riproduzione comandata. Identificare servizio OEM e provenienza prima di implementare transport; verificare layout GT invariato. Nessun collaudo automatico di servizio reale dichiarato.

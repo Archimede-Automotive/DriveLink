@@ -1,4 +1,8 @@
 # Changelog
+## 0.2.1 — Media access diagnostic gate (candidate)
+- Test volontario MediaBrowser legacy, snapshot di accessibilità, presenza dati e azioni dichiarate.
+- Timeout/annullamento, nessun comando o permesso aggiuntivo; layout GT preservato.
+- CI e hardware da verificare.
 ## 0.2.0 — Smart Bluetooth Connection (candidate)
 - Design 0.1.2 congelato su approvazione utente; osservazione positiva profili locali A2DP uscita / headset, aggiornamenti foreground.
 - Nessuna inferenza su profili OEM o connessioni non osservate; pairing via Android, nessun reconnect automatico.
