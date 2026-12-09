@@ -80,6 +80,7 @@ jobs:
           sha256sum "DriveLink-$version-test.apk" > "DriveLink-$version-test.apk.sha256"
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Publish test prerelease
+        id: publish_release
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)) && steps.release_check.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,3 +90,17 @@ jobs:
             echo "::error::Existing release: no overwrite"; exit 1
           fi
           gh release create "v$VERSION" "DriveLink-$VERSION-test.apk" "DriveLink-$VERSION-test.apk.sha256" --target "$GITHUB_SHA" --title "DriveLink $VERSION — Bluetooth Diagnostic" --notes "Diagnostic foundation only. QS8 physical testing pending. No working media/phone claims. No Home dashboard." --prerelease
+      - name: Mirror verified latest APK to private Google Drive
+        if: steps.publish_release.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTOMOTIVE_DRIVE_CONFIG: ${{ secrets.AUTOMOTIVE_DRIVE_CONFIG }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${AUTOMOTIVE_DRIVE_CONFIG:-}" ]]; then
+            echo "::warning::Google Drive mirror not authorized; Release preserved."
+            exit 0
+          fi
+          command -v rclone >/dev/null || (sudo apt-get update && sudo apt-get install -y rclone)
+          python3 scripts/sync-latest-apk.py DriveLink
