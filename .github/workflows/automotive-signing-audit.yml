@@ -1,0 +1,46 @@
+name: Automotive signing continuity audit
+on:
+  push:
+    branches: ['audit/automotive-signing-20261209']
+    paths: ['.github/workflows/automotive-signing-audit.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify existing release and permanent signing key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEYSTORE_B64: ${{ secrets.DRIVELINK_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.DRIVELINK_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.DRIVELINK_KEY_PASSWORD }}
+          KEY_ALIAS: drivelink
+          EXPECTED_CERT: ''
+          CONFIGURED_CERT: ${{ vars.DRIVELINK_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?Missing permanent keystore}"
+          : "${STORE_PASSWORD:?Missing store password}"
+          : "${KEY_PASSWORD:?Missing key password}"
+          : "${KEY_ALIAS:?Missing key alias}"
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          gh release download 'v0.2.1' --repo "$GITHUB_REPOSITORY" --pattern 'DriveLink-0.2.1-test.apk' --dir "$work"
+          printf '%s  %s\n' '74f4ff9b675737078dc84591ec6058985dd4dbd33729b6a4cac73a9460c2c977' "$work/DriveLink-0.2.1-test.apk" | sha256sum --check
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          test -x "$tools/apksigner"
+          cert() {
+            "$tools/apksigner" verify --print-certs "$1" | awk '/^Signer #1 certificate SHA-256 digest: / {print $NF}'
+          }
+          original="$(cert "$work/DriveLink-0.2.1-test.apk")"
+          [[ "$original" =~ ^[0-9a-f]{64}$ ]]
+          if [[ -n "$EXPECTED_CERT" ]]; then [[ "$original" == "$EXPECTED_CERT" ]]; fi
+          [[ "${CONFIGURED_CERT:-}" == "$original" ]]
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$work/key"
+          "$tools/apksigner" sign --ks "$work/key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$work/probe.apk" "$work/DriveLink-0.2.1-test.apk"
+          [[ "$(cert "$work/probe.apk")" == "$original" ]]
+          echo 'PASS: existing APK digest, permanent certificate and private key signing verified. No release or artifact published.'
