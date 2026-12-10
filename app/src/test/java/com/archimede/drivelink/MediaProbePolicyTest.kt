@@ -20,6 +20,12 @@ class MediaProbePolicyTest {
         assertFalse(failed.export().contains("Azioni dichiarate"))
         assertTrue(failed.export().contains("rifiutata"))
     }
+    @Test fun combinedPlayPauseIsRecognizedWithoutInventingCommands(){
+        assertEquals(true,advertisesTransport(4L,1L,4L))
+        assertEquals(true,advertisesTransport(1L,1L,4L))
+        assertEquals(false,advertisesTransport(2L,1L,4L))
+        assertNull(advertisesTransport(null,1L,4L))
+    }
     @Test fun reportIsOptIn() {
         assertEquals("",mediaProbeReport(emptyList()))
         assertTrue(mediaProbeReport(listOf(MediaProbeResult(candidate,MediaProbeStatus.TIMEOUT))).contains("snapshot"))

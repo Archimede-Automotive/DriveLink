@@ -33,14 +33,15 @@ internal suspend fun probeMediaService(context: Context, candidate: MediaCandida
                 val observed = runCatching {
                     val current = checkNotNull(browser)
                     val controller = MediaController(context, current.sessionToken)
+                    if(controller.packageName!=candidate.packageName) return@runCatching MediaProbeResult(candidate,MediaProbeStatus.ERROR)
                     val metadata = runCatching { controller.metadata != null }.getOrNull()
                     val stateRead = runCatching { controller.playbackState }
                     val state = stateRead.getOrNull()
                     val actions = state?.actions
                     MediaProbeResult(candidate, MediaProbeStatus.ACCESSIBLE, metadata,
                         if(stateRead.isSuccess) state != null else null,
-                        actions?.let { it and PlaybackState.ACTION_PLAY != 0L },
-                        actions?.let { it and PlaybackState.ACTION_PAUSE != 0L },
+                        advertisesTransport(actions,PlaybackState.ACTION_PLAY,PlaybackState.ACTION_PLAY_PAUSE),
+                        advertisesTransport(actions,PlaybackState.ACTION_PAUSE,PlaybackState.ACTION_PLAY_PAUSE),
                         actions?.let { it and PlaybackState.ACTION_SKIP_TO_NEXT != 0L },
                         actions?.let { it and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L })
                 }.getOrElse { MediaProbeResult(candidate, MediaProbeStatus.ERROR) }
