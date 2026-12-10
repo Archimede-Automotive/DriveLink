@@ -32,3 +32,7 @@ internal fun mediaProbeReport(results: List<MediaProbeResult>): String =
         appendLine("Test volontari MediaBrowser (snapshot, nessun comando):")
         results.forEach { appendLine(it.export()) }
     }
+
+/** The standard combined action advertises a toggle, not independently tested commands. */
+internal fun advertisesTransport(actions:Long?,direct:Long,toggle:Long):Boolean? =
+    actions?.let{ (it and (direct or toggle)) != 0L }
