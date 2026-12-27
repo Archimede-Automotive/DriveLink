@@ -19,6 +19,10 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
@@ -74,11 +78,8 @@ private val NightMuted=Color(0xFFB7B9BE)
                 val stride=size.width/3.3f
                 for(i in 0..2) {val x=i*stride;val p=Path().apply{moveTo(x+stride*.7f,0f);lineTo(x+stride*1.28f,0f);lineTo(x+stride*.58f,size.height);lineTo(x,size.height);close()};drawPath(p,Brush.verticalGradient(listOf(red,red.copy(alpha=.85f))))}
             }
-            Column {
-                Row {
-                    Text("Drive",color=ink,fontSize=30.sp,fontStyle=FontStyle.Italic,fontWeight=FontWeight.Medium,letterSpacing=(-.6).sp,lineHeight=33.sp,style=TextStyle(textGeometricTransform=TextGeometricTransform(scaleX=1.13f)))
-                    Text("Link",color=red,fontSize=30.sp,fontStyle=FontStyle.Italic,fontWeight=FontWeight.Medium,letterSpacing=(-.6).sp,lineHeight=33.sp,style=TextStyle(textGeometricTransform=TextGeometricTransform(scaleX=1.13f)))
-                }
+            Column(Modifier.weight(1f)) {
+                Text(buildAnnotatedString { withStyle(SpanStyle(color=ink)) { append("Drive") }; withStyle(SpanStyle(color=red)) { append("Link") } },fontSize=30.sp,fontStyle=FontStyle.Italic,fontWeight=FontWeight.Medium,letterSpacing=(-.6).sp,lineHeight=33.sp,style=TextStyle(textGeometricTransform=TextGeometricTransform(scaleX=1.13f)))
                 Text("BLUETOOTH & PHONE HUB",fontSize=8.sp,lineHeight=10.sp,letterSpacing=1.8.sp,fontStyle=FontStyle.Italic,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -111,25 +112,43 @@ private val NightMuted=Color(0xFFB7B9BE)
         GtIcon(id,size*.55f,if(disabled)s.onSurfaceVariant.copy(alpha=.4f) else if(active)s.primary else s.onSurface)
     }
 }
+@Composable private fun GtBadge(status:String,modifier:Modifier=Modifier) {
+    Row(modifier.border(1.dp,MaterialTheme.colorScheme.outline.copy(alpha=.45f),RoundedCornerShape(18.dp)).padding(horizontal=8.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+        if(status.toIntOrNull()==null) Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.onSurfaceVariant,CircleShape))
+        Text(status,fontSize=11.sp,fontWeight=FontWeight.Medium,textAlign=TextAlign.Center,lineHeight=14.sp,modifier=Modifier.weight(1f,fill=false))
+    }
+}
 @Composable internal fun GtHeading(id:Int,title:String,subtitle:String,active:Boolean=false,status:String?=null) {
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(11.dp)) {
-        GtMedallion(id,active)
-        Column(Modifier.weight(1f)) {
-            Text(title,fontSize=19.sp,fontWeight=FontWeight.SemiBold,lineHeight=23.sp)
-            Text(subtitle,fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,lineHeight=16.sp)
-        }
-        if(status!=null) Row(Modifier.widthIn(max=108.dp).border(1.dp,MaterialTheme.colorScheme.outline.copy(alpha=.45f),RoundedCornerShape(18.dp)).padding(horizontal=8.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-            if(status.toIntOrNull()==null) Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.onSurfaceVariant,CircleShape))
-            Text(status,fontSize=11.sp,fontWeight=FontWeight.Medium,textAlign=TextAlign.Center,lineHeight=14.sp,modifier=Modifier.weight(1f,fill=false))
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val availableWidth=maxWidth
+        val compact=compactGtRow(availableWidth.value,LocalDensity.current.fontScale)
+        Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(11.dp)) {
+                GtMedallion(id,active)
+                Column(Modifier.weight(1f)) {
+                    Text(title,fontSize=19.sp,fontWeight=FontWeight.SemiBold,lineHeight=23.sp)
+                    Text(subtitle,fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,lineHeight=16.sp)
+                }
+                if(status!=null && !compact) GtBadge(status,Modifier.widthIn(max=108.dp))
+            }
+            if(status!=null && compact) GtBadge(status,Modifier.align(Alignment.End).widthIn(max=availableWidth))
         }
     }
 }
 @Composable internal fun GtRule() { HorizontalDivider(color=MaterialTheme.colorScheme.outline.copy(alpha=.35f),thickness=.7.dp) }
 @Composable internal fun GtLine(id:Int,label:String,value:String) {
-    Row(Modifier.fillMaxWidth().heightIn(min=30.dp).padding(horizontal=2.dp,vertical=2.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-        GtIcon(id,20.dp)
-        Text(label,Modifier.weight(1f),fontSize=13.sp,lineHeight=17.sp)
-        Text(value,Modifier.weight(.88f),fontSize=12.sp,lineHeight=16.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=TextAlign.End)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact=compactGtRow(maxWidth.value,LocalDensity.current.fontScale)
+        Row(Modifier.fillMaxWidth().heightIn(min=30.dp).padding(horizontal=2.dp,vertical=2.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+            GtIcon(id,20.dp)
+            if(compact) Column(Modifier.weight(1f)) {
+                Text(label,fontSize=13.sp,lineHeight=17.sp)
+                Text(value,fontSize=12.sp,lineHeight=16.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Text(label,Modifier.weight(1f),fontSize=13.sp,lineHeight=17.sp)
+                Text(value,Modifier.weight(.88f),fontSize=12.sp,lineHeight=16.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=TextAlign.End)
+            }
+        }
     }
 }
 @Composable internal fun GtTile(icon:Int,title:String,subtitle:String,connected:Boolean=false) {
@@ -140,7 +159,7 @@ private val NightMuted=Color(0xFFB7B9BE)
             Text(title,fontSize=15.sp,fontWeight=FontWeight.SemiBold,lineHeight=18.sp)
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 Box(Modifier.size(6.dp).background(if(connected)Brush.verticalGradient(listOf(Color(0xFF28F58A),Color(0xFF00A85A)))else Brush.verticalGradient(listOf(s.onSurfaceVariant,s.outline)),CircleShape))
-                Text(subtitle,fontSize=11.sp,color=s.onSurfaceVariant,lineHeight=14.sp)
+                Text(subtitle,Modifier.weight(1f,fill=false),fontSize=11.sp,color=s.onSurfaceVariant,lineHeight=14.sp)
             }
         }
     }
@@ -173,7 +192,7 @@ private val NightMuted=Color(0xFFB7B9BE)
     val ink=if(selected)s.primary else s.onSurface
     Column(modifier.clip(shape).background(fill).then(if(selected)Modifier.border(1.dp,s.primary,shape).drawBehind { drawRect(Brush.radialGradient(listOf(s.primary.copy(alpha=.28f),Color.Transparent),center=Offset(size.width*.5f,size.height),radius=size.width*.6f)) }else Modifier).clickable(role=Role.Tab,onClick=onClick).heightIn(min=62.dp).padding(horizontal=1.dp,vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
         GtIcon(id,24.dp,ink)
-        Text(label,fontSize=10.sp,fontWeight=FontWeight.Medium,color=ink,maxLines=2,textAlign=TextAlign.Center,lineHeight=12.sp)
+        Text(label,fontSize=10.sp,fontWeight=FontWeight.Medium,color=ink,textAlign=TextAlign.Center,lineHeight=12.sp)
         Box(Modifier.width(25.dp).height(2.dp).background(if(selected)s.primary else s.outline.copy(alpha=.6f),CircleShape))
     }
 }
@@ -187,10 +206,18 @@ private val NightMuted=Color(0xFFB7B9BE)
             drawPath(p,s.primary.copy(alpha=.30f),style=Stroke(3.dp.toPx()))
             drawPath(p,Brush.horizontalGradient(listOf(s.primary.copy(alpha=.25f),s.primary,s.primary.copy(alpha=.25f))),style=Stroke(1.5.dp.toPx()))
         }
-        Row(Modifier.fillMaxWidth().background(if(dark)Brush.verticalGradient(listOf(Color(0xFF17191D),Color.Black))else Brush.verticalGradient(listOf(Color.White,Color(0xFFE0E3E7))),shape).border(1.dp,s.outline.copy(alpha=.7f),shape).padding(3.dp),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
-            items.forEachIndexed{i,p->
-                if(i>0 && i!=selected && i-1!=selected) Box(Modifier.align(Alignment.CenterVertically).width(.7.dp).height(44.dp).background(Brush.verticalGradient(listOf(Color.Transparent,s.outline.copy(alpha=.4f),Color.Transparent))))
-                GtTab(p.first,p.second,i==selected,Modifier.weight(1f)){onSelect(i)}
+        BoxWithConstraints(Modifier.fillMaxWidth().background(if(dark)Brush.verticalGradient(listOf(Color(0xFF17191D),Color.Black))else Brush.verticalGradient(listOf(Color.White,Color(0xFFE0E3E7))),shape).border(1.dp,s.outline.copy(alpha=.7f),shape).padding(3.dp)) {
+            val columns=dockColumns(maxWidth.value,LocalDensity.current.fontScale)
+            Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                items.chunked(columns).forEachIndexed { row, group ->
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+                        group.forEachIndexed { col,p ->
+                            val i=row*columns+col
+                            if(col>0 && i!=selected && i-1!=selected) Box(Modifier.align(Alignment.CenterVertically).width(.7.dp).height(44.dp).background(Brush.verticalGradient(listOf(Color.Transparent,s.outline.copy(alpha=.4f),Color.Transparent))))
+                            GtTab(p.first,p.second,i==selected,Modifier.weight(1f)){onSelect(i)}
+                        }
+                    }
+                }
             }
         }
     }
@@ -199,15 +226,22 @@ private val NightMuted=Color(0xFFB7B9BE)
 @Composable internal fun GtSegments(items:List<Pair<String,Int>>,selected:Int,onSelect:(Int)->Unit) {
     val s=MaterialTheme.colorScheme
     val shape=RoundedCornerShape(10.dp)
-    Row(Modifier.fillMaxWidth().background(if(isNight())Brush.verticalGradient(listOf(Color(0xFF192128),Color(0xFF080B0E)))else Brush.verticalGradient(listOf(Color.White,s.surface)),shape).border(.8.dp,s.outline.copy(alpha=.65f),shape).padding(2.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)) {
-        items.forEachIndexed { index,item ->
+    BoxWithConstraints(Modifier.fillMaxWidth().background(if(isNight())Brush.verticalGradient(listOf(Color(0xFF192128),Color(0xFF080B0E)))else Brush.verticalGradient(listOf(Color.White,s.surface)),shape).border(.8.dp,s.outline.copy(alpha=.65f),shape).padding(2.dp)) {
+        val compact=compactGtRow(maxWidth.value,LocalDensity.current.fontScale)
+        val segment: @Composable (Int,Modifier)->Unit = { index,modifier ->
+            val item=items[index]
             val active=index==selected
             val ink=if(active)s.primary else s.onSurface
-            Row(Modifier.weight(1f).clip(shape).then(if(active)Modifier.background(Brush.verticalGradient(listOf(s.secondaryContainer,s.surface)),shape).border(1.dp,s.primary,shape)else Modifier).clickable(role=Role.Tab){onSelect(index)}.heightIn(min=48.dp).padding(horizontal=4.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+            Row(modifier.clip(shape).then(if(active)Modifier.background(Brush.verticalGradient(listOf(s.secondaryContainer,s.surface)),shape).border(1.dp,s.primary,shape)else Modifier).clickable(role=Role.Tab){onSelect(index)}.heightIn(min=48.dp).padding(horizontal=4.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
                 GtIcon(item.second,17.dp,ink)
                 Spacer(Modifier.width(4.dp))
-                Text(item.first,fontSize=11.sp,lineHeight=14.sp,color=ink,fontWeight=FontWeight.Medium,textAlign=TextAlign.Center)
+                Text(item.first,Modifier.weight(1f,fill=false),fontSize=11.sp,lineHeight=14.sp,color=ink,fontWeight=FontWeight.Medium,textAlign=TextAlign.Center)
             }
+        }
+        if(compact) Column(verticalArrangement=Arrangement.spacedBy(2.dp)) {
+            items.indices.forEach { segment(it,Modifier.fillMaxWidth()) }
+        } else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(2.dp)) {
+            items.indices.forEach { segment(it,Modifier.weight(1f)) }
         }
     }
 }

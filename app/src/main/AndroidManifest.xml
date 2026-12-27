@@ -9,7 +9,7 @@
         <intent><action android:name="androidx.media3.session.MediaLibraryService"/></intent>
     </queries>
     <application android:label="DriveLink" android:icon="@drawable/ic_drivelink" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
     </application>

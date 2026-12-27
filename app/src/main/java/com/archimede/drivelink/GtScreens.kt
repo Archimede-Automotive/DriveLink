@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,23 +55,36 @@ import androidx.compose.ui.unit.sp
 
 @Composable internal fun MusicPage() {
     GtPanel(accent=true) {
-        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(84.dp).background(MaterialTheme.colorScheme.background,RoundedCornerShape(14.dp)).border(1.dp,MaterialTheme.colorScheme.outline.copy(alpha=.65f),RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center) {
-                GtIcon(R.drawable.gt_music,42.dp,MaterialTheme.colorScheme.onSurfaceVariant)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val compact=compactGtRow(maxWidth.value,LocalDensity.current.fontScale)
+            val art: @Composable ()->Unit = {
+                Box(Modifier.size(84.dp).background(MaterialTheme.colorScheme.background,RoundedCornerShape(14.dp)).border(1.dp,MaterialTheme.colorScheme.outline.copy(alpha=.65f),RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center) {
+                    GtIcon(R.drawable.gt_music,42.dp,MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                Text("Nessun brano disponibile",fontSize=18.sp,lineHeight=22.sp,fontWeight=FontWeight.SemiBold)
-                Text("Audio smartphone",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp,lineHeight=16.sp)
-                Text("Profilo da verificare",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=12.sp,lineHeight=15.sp)
+            val description: @Composable (Modifier)->Unit = { modifier ->
+                Column(modifier,verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Text("Nessun brano disponibile",fontSize=18.sp,lineHeight=22.sp,fontWeight=FontWeight.SemiBold)
+                    Text("Audio smartphone",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp,lineHeight=16.sp)
+                    Text("Profilo da verificare",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=12.sp,lineHeight=15.sp)
+                }
+            }
+            if(compact) Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                art(); description(Modifier.fillMaxWidth())
+            } else Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                art(); description(Modifier.weight(1f))
             }
         }
         Spacer(Modifier.height(4.dp))
         Box(Modifier.fillMaxWidth().height(4.dp).background(MaterialTheme.colorScheme.outline.copy(alpha=.3f),CircleShape))
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("—:—",fontSize=12.sp);Text("—:—",fontSize=12.sp)}
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
-            listOf(R.drawable.gt_shuffle,R.drawable.gt_previous,R.drawable.gt_play,R.drawable.gt_next,R.drawable.gt_repeat).forEachIndexed { i,id ->
-                Box(Modifier.size(if(i==2)56.dp else 42.dp),contentAlignment=Alignment.Center) {
-                    if(i==2) GtMedallion(id,false,56.dp,disabled=true) else GtIcon(id,24.dp,MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.40f))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val slot=(maxWidth/5).coerceAtMost(56.dp)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+                listOf(R.drawable.gt_shuffle,R.drawable.gt_previous,R.drawable.gt_play,R.drawable.gt_next,R.drawable.gt_repeat).forEachIndexed { i,id ->
+                    Box(Modifier.size(if(i==2)slot else slot.coerceAtMost(42.dp)),contentAlignment=Alignment.Center) {
+                        if(i==2) GtMedallion(id,false,slot,disabled=true) else GtIcon(id,slot.coerceAtMost(24.dp),MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.40f))
+                    }
                 }
             }
         }
@@ -183,7 +197,7 @@ import androidx.compose.ui.unit.sp
     }
     confirm?.let { candidate ->
         AlertDialog(onDismissRequest={confirm=null},title={Text("Verifica servizio audio?")},
-            text={Text("${candidate.packageName}\nIl test apre il servizio e legge solo la presenza di metadati/stato e azioni dichiarate, senza inviare comandi. Prosegui solo a veicolo fermo.")},
+            text={Text("${candidate.packageName}\nIl test apre il servizio e legge solo la presenza di metadati/stato e azioni dichiarate, senza inviare comandi. Prosegui solo a veicolo fermo.",modifier=Modifier.verticalScroll(rememberScrollState()))},
             confirmButton={TextButton(onClick={confirm=null;onProbe(candidate)},enabled=!loading&&probing==null&&candidate in r?.legacyMedia.orEmpty()){Text("Verifica")}},
             dismissButton={TextButton(onClick={confirm=null}){Text("Annulla")}})
     }
