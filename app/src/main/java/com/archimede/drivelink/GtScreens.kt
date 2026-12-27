@@ -53,7 +53,9 @@ import androidx.compose.ui.unit.sp
     Text("Stato Bluetooth Android. I servizi dell’autoradio possono essere separati.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(horizontal=8.dp))
 }
 
-@Composable internal fun MusicPage() {
+@Composable internal fun MusicPage(media: MediaSnapshot, candidates: List<MediaCandidate>, loading: Boolean, connect: (MediaCandidate)->Unit, disconnect: ()->Unit, command: (MediaCommand)->Unit) {
+    var confirm by remember { mutableStateOf<MediaCandidate?>(null) }
+    LaunchedEffect(loading) { if(loading) confirm = null }
     GtPanel(accent=true) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val compact=compactGtRow(maxWidth.value,LocalDensity.current.fontScale)
@@ -64,9 +66,9 @@ import androidx.compose.ui.unit.sp
             }
             val description: @Composable (Modifier)->Unit = { modifier ->
                 Column(modifier,verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                    Text("Nessun brano disponibile",fontSize=18.sp,lineHeight=22.sp,fontWeight=FontWeight.SemiBold)
-                    Text("Audio smartphone",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp,lineHeight=16.sp)
-                    Text("Profilo da verificare",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=12.sp,lineHeight=15.sp)
+                    Text(media.title ?: "Nessun brano disponibile",fontSize=18.sp,lineHeight=22.sp,fontWeight=FontWeight.SemiBold)
+                    Text(media.artist ?: if(media.connected) "Servizio Android" else "Audio smartphone",color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp,lineHeight=16.sp)
+                    Text(media.status,color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=12.sp,lineHeight=15.sp)
                 }
             }
             if(compact) Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -78,7 +80,7 @@ import androidx.compose.ui.unit.sp
         Spacer(Modifier.height(4.dp))
         Box(Modifier.fillMaxWidth().height(4.dp).background(MaterialTheme.colorScheme.outline.copy(alpha=.3f),CircleShape))
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("—:—",fontSize=12.sp);Text("—:—",fontSize=12.sp)}
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if(!media.connected) BoxWithConstraints(Modifier.fillMaxWidth()) {
             val slot=(maxWidth/5).coerceAtMost(56.dp)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
                 listOf(R.drawable.gt_shuffle,R.drawable.gt_previous,R.drawable.gt_play,R.drawable.gt_next,R.drawable.gt_repeat).forEachIndexed { i,id ->
@@ -88,20 +90,43 @@ import androidx.compose.ui.unit.sp
                 }
             }
         }
-        Text("Comandi non disponibili · sessione non verificata",fontSize=11.sp,lineHeight=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        if(media.connected) {
+            GtAction(MediaCommand.PREVIOUS.label,R.drawable.gt_previous,enabled=media.allows(MediaCommand.PREVIOUS),onClick={command(MediaCommand.PREVIOUS)})
+            GtAction(media.playCommand.label,if(media.playCommand==MediaCommand.PAUSE) R.drawable.gt_pause else R.drawable.gt_play,enabled=media.allows(media.playCommand),onClick={command(media.playCommand)})
+            GtAction(MediaCommand.NEXT.label,R.drawable.gt_next,enabled=media.allows(MediaCommand.NEXT),onClick={command(MediaCommand.NEXT)})
+        }
+        Text(if(media.connected) "Comandi secondo le capacità dichiarate dalla sessione" else "Comandi non disponibili · sessione non verificata",fontSize=11.sp,lineHeight=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
     GtPanel {
         GtHeading(R.drawable.gt_device,"Smartphone","Audio Bluetooth",false,"Da verificare")
-        Text("Verifica tecnica in Impostazioni › Diagnostica.",fontSize=11.sp,lineHeight=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Origine Bluetooth non verificata. Seleziona un servizio solo a veicolo fermo.",fontSize=11.sp,lineHeight=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        if(media.connected || media.connecting) {
+            Text(media.candidate?.packageName.orEmpty(),fontSize=12.sp)
+            GtAction(if(media.connecting) "Annulla connessione" else "Scollega servizio",R.drawable.gt_refresh,onClick=disconnect)
+        } else {
+            if(candidates.isEmpty()) GtEmpty("Nessun servizio disponibile","Verifica in Impostazioni › Diagnostica.")
+            candidates.forEach { candidate ->
+                GtRule()
+                Text(candidate.packageName,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+                Text(candidate.className,fontSize=11.sp)
+                GtAction("Collega servizio audio",R.drawable.gt_music,enabled=!loading,onClick={confirm=candidate})
+            }
+        }
     }
     GtPanel {
         GtLine(R.drawable.gt_list,"Coda di riproduzione","Non disponibile")
         GtRule();GtLine(R.drawable.gt_music,"Libreria musicale","Non disponibile")
         GtRule();GtLine(R.drawable.gt_sliders,"Controlli audio","Non disponibili")
     }
+    confirm?.let { candidate ->
+        AlertDialog(onDismissRequest={confirm=null},title={Text("Collegare il servizio audio?")},
+            text={Text("${candidate.packageName}\nIl servizio può avviarsi. Nessuna riproduzione automatica. Continua solo a veicolo fermo.",modifier=Modifier.verticalScroll(rememberScrollState()))},
+            confirmButton={TextButton(onClick={confirm=null;connect(candidate)},enabled=!loading&&candidate in candidates){Text("Collega")}},
+            dismissButton={TextButton(onClick={confirm=null}){Text("Annulla")}})
+    }
 }
 
-@Composable internal fun PhonePage() {
+@Composable internal fun PhonePage(openDialer: () -> Unit) {
     var section by rememberSaveable { mutableIntStateOf(1) }
     GtPanel(accent=true) {
         GtHeading(R.drawable.gt_phone,"Telefono","Gestione chiamate e contatti",true,"Da verificare")
@@ -113,7 +138,9 @@ import androidx.compose.ui.unit.sp
         GtHeading(listOf(R.drawable.gt_star,R.drawable.gt_clock,R.drawable.gt_keypad)[section],title,"Vivavoce smartphone")
         GtRule()
         Box(Modifier.fillMaxWidth().padding(top=8.dp),contentAlignment=Alignment.Center){ GtMedallion(listOf(R.drawable.gt_star,R.drawable.gt_clock,R.drawable.gt_keypad)[section],size=54.dp) }
-        GtEmpty("Funzione non disponibile",when(section){0->"Rubrica PBAP e autorizzazioni non ancora verificate.";1->"Il registro chiamate dello smartphone non è ancora accessibile.";else->"Il profilo HFP Client non è ancora verificato. Nessuna chiamata verrà avviata."})
+        GtEmpty("Funzione non disponibile",when(section){0->"Rubrica PBAP e autorizzazioni non ancora verificate.";1->"Il registro chiamate dello smartphone non è ancora accessibile.";else->"Il profilo HFP Client non è ancora verificato. Nessuna chiamata verrà avviata da DriveLink."})
+        GtAction("Apri telefono Android",R.drawable.gt_phone,onClick=openDialer)
+        Text("Apre il dialer locale, se disponibile; il vivavoce dello smartphone non è garantito.",fontSize=11.sp,lineHeight=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 @Composable internal fun SettingsPage(r:Report?,mode:String,onTheme:()->Unit,onDiagnostic:()->Unit,onInfo:(String)->Unit,onBluetooth:()->Unit) {

@@ -39,6 +39,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,6 +58,8 @@ private enum class Page(val label: String, val icon: Int) {
 private fun DriveLinkApp() {
     val context = LocalContext.current
     val app = context.applicationContext
+    val media = remember(app) { ForegroundMedia(app) }
+    val scope = rememberCoroutineScope()
     val prefs = remember { app.getSharedPreferences("appearance", Context.MODE_PRIVATE) }
     var mode by remember { mutableStateOf(prefs.getString("theme","system") ?: "system") }
     val dark = when(mode) { "day" -> false; "night" -> true; else -> isSystemInDarkTheme() }
@@ -78,11 +81,11 @@ private fun DriveLinkApp() {
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if(event == Lifecycle.Event.ON_RESUME) { resumed = true; revision++ }
-            if(event == Lifecycle.Event.ON_PAUSE) { resumed = false; report = null; copied = false; probeRequest = null; probeResults = emptyList() }
-            if(event == Lifecycle.Event.ON_STOP) { report = null; copied = false }
+            if(event == Lifecycle.Event.ON_PAUSE) { resumed = false; media.close(); report = null; copied = false; probeRequest = null; probeResults = emptyList() }
+            if(event == Lifecycle.Event.ON_STOP) { media.close(); report = null; copied = false }
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+        onDispose { lifecycle.removeObserver(observer); media.close() }
     }
     val allowed = hasConnectPermission(context)
     DisposableEffect(resumed,allowed) {
@@ -133,7 +136,7 @@ private fun DriveLinkApp() {
     }
     val request = { if(Build.VERSION.SDK_INT >= 31) permission.launch(Manifest.permission.BLUETOOTH_CONNECT) }
     BackHandler(enabled = diagnostic || page != Page.BLUETOOTH) {
-        if(diagnostic) { diagnostic = false; probeRequest = null } else pageName = Page.BLUETOOTH.name
+        if(diagnostic) { diagnostic = false; probeRequest = null } else { media.close(); pageName = Page.BLUETOOTH.name }
     }
     val pageStates = rememberSaveableStateHolder()
     GtTheme(dark) {
@@ -155,7 +158,7 @@ private fun DriveLinkApp() {
                     error?.let { Text(it,color=MaterialTheme.colorScheme.error,modifier=Modifier.padding(6.dp)) }
                 }
                 val dock: @Composable () -> Unit = {
-                    GtDock(Page.entries.map { it.label to it.icon },page.ordinal) { i -> pageName=Page.entries[i].name;diagnostic=false;probeRequest=null }
+                    GtDock(Page.entries.map { it.label to it.icon },page.ordinal) { i -> if(Page.entries[i] != page) media.close(); pageName=Page.entries[i].name;diagnostic=false;probeRequest=null }
                 }
                 Column(Modifier.fillMaxSize()) {
                     if(!policy.scrollHeader) header()
@@ -166,8 +169,12 @@ private fun DriveLinkApp() {
                             val r = report
                             when(page) {
                                 Page.BLUETOOTH -> BluetoothPage(r,loading,policy.wideBluetooth,refresh,request,openBluetooth)
-                                Page.MUSIC -> MusicPage()
-                                Page.PHONE -> PhonePage()
+                                Page.MUSIC -> MusicPage(media.snapshot, r?.legacyMedia.orEmpty(), loading || !resumed, { candidate ->
+                                    if(resumed && page == Page.MUSIC && candidate in report?.legacyMedia.orEmpty()) scope.launch { if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && pageName == Page.MUSIC.name) media.connect(candidate) }
+                                }, { media.close() }, { command ->
+                                    if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && pageName == Page.MUSIC.name) media.command(command)
+                                })
+                                Page.PHONE -> PhonePage { if(runCatching { context.startActivity(Intent(Intent.ACTION_DIAL)) }.isFailure) error = "Telefono Android non disponibile." }
                                 Page.SETTINGS -> if(diagnostic) DiagnosticsPage(r,loading,copied,refresh,request,openBluetooth,probeRequest,probeResults,{ candidate ->
                                     if(probeRequest == null && !loading && r != null && isEligibleMediaProbe(candidate,r.legacyMedia)) { probeRequest = candidate; copied = false }
                                 },{ probeRequest = null }) {
@@ -196,7 +203,7 @@ private fun DriveLinkApp() {
             }
         },confirmButton={TextButton(onClick={themeDialog=false}){Text("Chiudi")}})
         if(infoDialog.isNotEmpty()) AlertDialog(onDismissRequest={infoDialog=""},title={Text(if(infoDialog=="privacy") "Privacy" else "DriveLink")},text={
-            Text(if(infoDialog=="privacy") "Solo lettura. Nomi Bluetooth esclusi dal report. Test MediaBrowser solo su richiesta, senza comandi o titoli esportati. DriveLink non invia dati online, non accede a contatti o posizione." else "Versione ${BuildConfig.VERSION_NAME} · Archimede Projects\nGT Premium · prerelease diagnostica. Profili smartphone e firmware NWD G5 non ancora verificati.",modifier=Modifier.verticalScroll(rememberScrollState()))
+            Text(if(infoDialog=="privacy") "Diagnostica di sola lettura. Nomi Bluetooth esclusi dal report. Musica: connessione e comandi solo su richiesta, senza titoli esportati o memorizzati. DriveLink non invia dati online, non accede a contatti o posizione." else "Versione ${BuildConfig.VERSION_NAME} · Archimede Projects\nGT Premium · prerelease diagnostica. Profili smartphone e firmware NWD G5 non ancora verificati.",modifier=Modifier.verticalScroll(rememberScrollState()))
         },confirmButton={TextButton(onClick={infoDialog=""}){Text("Chiudi")}})
     }
 }
