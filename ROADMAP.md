@@ -24,3 +24,6 @@ Utente autorizza prosecuzione. 0.2.0 ha prova positiva profili locali sul Samsun
 
 ## Gate di sospensione — 2026-12-09
 0.2.1 pubblicata, CI verde (48245346692); installazione/collaudo non confermati. PAUSA sviluppo funzionale per decisione utente fino a disponibilità QS8 e diagnosi reale. Conservare grafica B approvata. Nessuna 0.3.0 prima di verifica servizio OEM/media e origine audio; nessuna promessa compatibilità HFP/PBAP/connessione diretta. Vedi PROJECT_CONTEXT.md per procedura ripresa.
+
+## 0.2.3 — conditional generic Android support (2026-12-27)
+User requests implementation. Explicit foreground legacy media selection and advertised transport actions, Android dialer fallback; no new permissions. Not 0.3.0: NWD G5 OEM service and actual smartphone routing remain unverified. No automatic reconnect, PBAP, proprietary HFP or DriveHome changes before evidence. NWD G5 4/64 API33 now primary hardware reference; earlier QS8-only line historical.
