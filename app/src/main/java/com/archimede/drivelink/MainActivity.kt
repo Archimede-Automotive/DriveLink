@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
@@ -41,6 +43,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Do not request fullscreen or change OEM windowing mode. Let Android resize for IME.
         setContent { DriveLinkApp() }
     }
 }
@@ -132,6 +135,7 @@ private fun DriveLinkApp() {
     BackHandler(enabled = diagnostic || page != Page.BLUETOOTH) {
         if(diagnostic) { diagnostic = false; probeRequest = null } else pageName = Page.BLUETOOTH.name
     }
+    val pageStates = rememberSaveableStateHolder()
     GtTheme(dark) {
         val activity = context as? ComponentActivity
         SideEffect {
@@ -143,18 +147,25 @@ private fun DriveLinkApp() {
             }
         }
         Surface(color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().background(if(dark) Brush.verticalGradient(listOf(Color.Black,Color(0xFF050507),Color.Black)) else Brush.verticalGradient(listOf(Color(0xFFF1F3F6),Color(0xFFE1E5EA)))).safeDrawingPadding().padding(horizontal=8.dp)) {
-                GtHeader(Modifier.fillMaxWidth(),dark)
-                if(loading) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
-                error?.let { Text(it,color=MaterialTheme.colorScheme.error,modifier=Modifier.padding(6.dp)) }
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                    val wide = maxWidth >= 600.dp
-                    key(page,diagnostic) {
-                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top=8.dp,bottom=12.dp),
+            BoxWithConstraints(Modifier.fillMaxSize().background(if(dark) Brush.verticalGradient(listOf(Color.Black,Color(0xFF050507),Color.Black)) else Brush.verticalGradient(listOf(Color(0xFFF1F3F6),Color(0xFFE1E5EA)))).safeDrawingPadding().padding(horizontal=8.dp)) {
+                val policy = viewportPolicy(maxWidth.value,maxHeight.value,LocalDensity.current.fontScale)
+                val header: @Composable () -> Unit = {
+                    GtHeader(Modifier.fillMaxWidth(),dark)
+                    if(loading) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+                    error?.let { Text(it,color=MaterialTheme.colorScheme.error,modifier=Modifier.padding(6.dp)) }
+                }
+                val dock: @Composable () -> Unit = {
+                    GtDock(Page.entries.map { it.label to it.icon },page.ordinal) { i -> pageName=Page.entries[i].name;diagnostic=false;probeRequest=null }
+                }
+                Column(Modifier.fillMaxSize()) {
+                    if(!policy.scrollHeader) header()
+                    pageStates.SaveableStateProvider("${page.name}:${diagnostic}") {
+                        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top=8.dp,bottom=12.dp),
                             verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                            if(policy.scrollHeader) header()
                             val r = report
                             when(page) {
-                                Page.BLUETOOTH -> BluetoothPage(r,loading,wide,refresh,request,openBluetooth)
+                                Page.BLUETOOTH -> BluetoothPage(r,loading,policy.wideBluetooth,refresh,request,openBluetooth)
                                 Page.MUSIC -> MusicPage()
                                 Page.PHONE -> PhonePage()
                                 Page.SETTINGS -> if(diagnostic) DiagnosticsPage(r,loading,copied,refresh,request,openBluetooth,probeRequest,probeResults,{ candidate ->
@@ -167,24 +178,25 @@ private fun DriveLinkApp() {
                                     }
                                 } else SettingsPage(r,mode,{themeDialog=true},{diagnostic=true},{infoDialog=it},openBluetooth)
                             }
+                            if(policy.scrollDock) dock()
                         }
                     }
+                    if(!policy.scrollDock) dock()
                 }
-                GtDock(Page.entries.map { it.label to it.icon },page.ordinal) { i -> pageName=Page.entries[i].name;diagnostic=false;probeRequest=null }
             }
         }
         if(themeDialog) AlertDialog(onDismissRequest={themeDialog=false},title={Text("Tema")},text={
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 listOf("night" to "Notte", "day" to "Giorno", "system" to "Automatico · segue Android").forEach { (key,label) ->
                     Row(Modifier.fillMaxWidth().clickable { mode=key;prefs.edit().putString("theme",key).apply();themeDialog=false }.heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically) {
-                        RadioButton(selected=mode==key,onClick=null);Spacer(Modifier.width(10.dp));Text(label)
+                        RadioButton(selected=mode==key,onClick=null);Spacer(Modifier.width(10.dp));Text(label,Modifier.weight(1f))
                     }
                 }
                 Text("Nessuna localizzazione richiesta. Alba e tramonto non verificati.",style=MaterialTheme.typography.bodySmall)
             }
         },confirmButton={TextButton(onClick={themeDialog=false}){Text("Chiudi")}})
         if(infoDialog.isNotEmpty()) AlertDialog(onDismissRequest={infoDialog=""},title={Text(if(infoDialog=="privacy") "Privacy" else "DriveLink")},text={
-            Text(if(infoDialog=="privacy") "Solo lettura. Nomi Bluetooth esclusi dal report. Test MediaBrowser solo su richiesta, senza comandi o titoli esportati. DriveLink non invia dati online, non accede a contatti o posizione." else "Versione ${BuildConfig.VERSION_NAME} · Archimede Projects\nGT Premium · prerelease diagnostica. Profili smartphone e firmware QS8 non ancora verificati.")
+            Text(if(infoDialog=="privacy") "Solo lettura. Nomi Bluetooth esclusi dal report. Test MediaBrowser solo su richiesta, senza comandi o titoli esportati. DriveLink non invia dati online, non accede a contatti o posizione." else "Versione ${BuildConfig.VERSION_NAME} · Archimede Projects\nGT Premium · prerelease diagnostica. Profili smartphone e firmware NWD G5 non ancora verificati.",modifier=Modifier.verticalScroll(rememberScrollState()))
         },confirmButton={TextButton(onClick={infoDialog=""}){Text("Chiudi")}})
     }
 }
