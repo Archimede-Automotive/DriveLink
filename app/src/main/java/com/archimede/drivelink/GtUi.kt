@@ -120,7 +120,8 @@ private val NightMuted=Color(0xFFB7B9BE)
 }
 @Composable internal fun GtHeading(id:Int,title:String,subtitle:String,active:Boolean=false,status:String?=null) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compact=compactGtRow(maxWidth.value,LocalDensity.current.fontScale)
+        val availableWidth=maxWidth
+        val compact=compactGtRow(availableWidth.value,LocalDensity.current.fontScale)
         Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(11.dp)) {
                 GtMedallion(id,active)
@@ -130,7 +131,7 @@ private val NightMuted=Color(0xFFB7B9BE)
                 }
                 if(status!=null && !compact) GtBadge(status,Modifier.widthIn(max=108.dp))
             }
-            if(status!=null && compact) GtBadge(status,Modifier.align(Alignment.End).widthIn(max=maxWidth))
+            if(status!=null && compact) GtBadge(status,Modifier.align(Alignment.End).widthIn(max=availableWidth))
         }
     }
 }
